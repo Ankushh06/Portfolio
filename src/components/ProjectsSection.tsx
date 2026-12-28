@@ -12,12 +12,17 @@ import { PROJECTS_CONFIG, type ProjectBook } from '../config/projectsConfig';
 interface ProjectsSectionProps {
   reducedMotion: boolean;
   shelfReady?: boolean;
+  onOpenChange?: (open: boolean) => void;
 }
 
 interface BookOrigin {
   dx: number;
   dy: number;
   scale: number;
+  spineW: number;
+  tilt: number;
+  leanDx: number;
+  leanDy: number;
 }
 
 const CENTER_STAGGER = [3, 4, 2, 5, 1, 6, 0, 7];
@@ -257,6 +262,7 @@ function ShelfBookSlot({
   isRight,
   openIdx,
   openOpen,
+  isAway,
   onRegister,
   onActivate,
   onKeyDown,
@@ -269,6 +275,7 @@ function ShelfBookSlot({
   isRight: boolean;
   openIdx: number | null;
   openOpen: boolean;
+  isAway: boolean;
   onRegister: (idx: number, el: HTMLButtonElement | null) => void;
   onActivate: (idx: number) => void;
   onKeyDown: (e: KeyboardEvent<HTMLButtonElement>, idx: number) => void;
@@ -291,7 +298,10 @@ function ShelfBookSlot({
 
   const isTilt = idx === PROJECTS_CONFIG.items.length - 1;
   return (
-    <div style={slotStyle} className={`dot-book-slot ${isTilt ? 'dot-book-slot--tilt' : ''} ${liveState}`}>
+    <div
+      style={slotStyle}
+      className={`dot-book-slot ${isTilt ? 'dot-book-slot--tilt' : ''} ${isAway ? 'dot-book-slot--away' : ''} ${liveState}`}
+    >
       <button
         ref={(el) => onRegister(idx, el)}
         type="button"
@@ -325,19 +335,31 @@ function ShelfBookSlot({
 export function ProjectsSection({
   reducedMotion,
   shelfReady = true,
+  onOpenChange,
 }: ProjectsSectionProps) {
   const books = PROJECTS_CONFIG.items;
   const [activeIdx, setActiveIdx] = useState<number | null>(null);
   const [openIdx, setOpenIdx] = useState<number | null>(null);
-  const [openOrigin, setOpenOrigin] = useState<BookOrigin>({ dx: 0, dy: 80, scale: 0.36 });
+  const [openOrigin, setOpenOrigin] = useState<BookOrigin>({
+    dx: 0,
+    dy: 80,
+    scale: 0.36,
+    spineW: 64,
+    tilt: 0,
+    leanDx: 0,
+    leanDy: 0,
+  });
   const [spreadPage, setSpreadPage] = useState<0 | 1>(0);
   const [isOpening, setIsOpening] = useState(false);
+  const [isClosing, setIsClosing] = useState(false);
 
   const spreadOverlayRef = useRef<HTMLDivElement>(null);
   const openBookRef = useRef<HTMLElement>(null);
   const closeBtnRef = useRef<HTMLButtonElement>(null);
   const bookBtnRefs = useRef<(HTMLButtonElement | null)[]>([]);
   const lastOpenedRef = useRef<number | null>(null);
+  const closeTimerRef = useRef(0);
+  const skipNextFocusRef = useRef(false);
 
   // Continuous analog paper-flip state (0 = Spread 1, 1 = Spread 2) driven outside React renders
   const flipCurrentRef = useRef(0);
@@ -352,6 +374,7 @@ export function ProjectsSection({
     moved: false,
   });
   const suppressCurlClickRef = useRef(false);
+  const backdropDownRef = useRef<boolean | null>(null);
 
   const stripRefs = useRef<StripRefs[]>(
     Array.from({ length: STRIP_COUNT }, () => ({ node: null, shadeFront: null, shadeBack: null }))
@@ -495,60 +518,143 @@ export function ProjectsSection({
   useEffect(() => {
     return () => {
       if (flipRafRef.current) cancelAnimationFrame(flipRafRef.current);
+      if (closeTimerRef.current) window.clearTimeout(closeTimerRef.current);
     };
   }, []);
 
+  const measureBookOrigin = useCallback((idx: number, mode: 'open' | 'close'): BookOrigin => {
+    const btn = bookBtnRefs.current[idx];
+    if (!btn) return { dx: 0, dy: 0, scale: 1, spineW: 64, tilt: 0, leanDx: 0, leanDy: 0 };
+    const rect = btn.getBoundingClientRect();
+    const bookEl = mode === 'close' && !isOpening ? openBookRef.current : null;
+    const bookRect = bookEl?.getBoundingClientRect();
+    const viewCx = bookRect ? bookRect.left + bookRect.width * 0.5 : window.innerWidth * 0.5;
+    const viewCy = bookRect ? bookRect.top + bookRect.height * 0.5 : window.innerHeight * 0.5;
+    const bookH = bookRect
+      ? bookRect.height
+      : Math.min(window.innerHeight * 0.74, 660, Math.max(240, window.innerHeight - 196));
+    const bookW = bookRect ? bookRect.width : Math.min(window.innerWidth - 32, bookH * 1.5);
+    // Use unrotated layout dimensions on close so tilted spines (PRISM) keep exact height & width
+    const spineW = btn.offsetWidth || rect.width;
+    const spineH = btn.offsetHeight || rect.height;
+    const isTilt = idx === books.length - 1;
+    const rad = (9 * Math.PI) / 180;
+    const leanDx = isTilt ? spineW * 0.5 * (1 - Math.cos(rad)) + spineH * 0.5 * Math.sin(rad) : 0;
+    const leanDy = isTilt ? spineW * 0.5 * Math.sin(rad) - spineH * 0.5 * (1 - Math.cos(rad)) : 0;
+    const scale =
+      mode === 'close'
+        ? Math.max(0.28, Math.min(1, spineH / Math.max(240, bookH)))
+        : Math.max(0.28, Math.min(1, (rect.width * 2) / Math.max(300, bookW)));
+    return {
+      dx: Number((rect.left + rect.width * 0.5 - viewCx).toFixed(2)),
+      dy: Number((rect.top + rect.height * 0.5 - viewCy).toFixed(2)),
+      scale,
+      spineW: Number(Math.max(40, spineW).toFixed(2)),
+      tilt: isTilt ? -9 : 0,
+      leanDx: Number(leanDx.toFixed(2)),
+      leanDy: Number(leanDy.toFixed(2)),
+    };
+  }, [books.length, isOpening]);
+
   const handleOpen = useCallback(
     (idx: number) => {
-      const btn = bookBtnRefs.current[idx];
-      if (btn && !reducedMotion) {
-        const rect = btn.getBoundingClientRect();
-        const viewCx = window.innerWidth * 0.5;
-        const viewCy = window.innerHeight * 0.5;
-        const bookW = Math.min(window.innerWidth * 0.88, Math.min(window.innerHeight * 0.58, 510) * 1.5);
-        const dx = Math.round(rect.left + rect.width * 0.5 - viewCx);
-        const dy = Math.round(rect.top + rect.height * 0.5 - viewCy);
-        const scale = Math.max(0.28, Math.min(1, (rect.width * 2) / Math.max(300, bookW)));
-        setOpenOrigin({ dx, dy, scale });
-      } else {
-        setOpenOrigin({ dx: 0, dy: 0, scale: 1 });
+      if (closeTimerRef.current) {
+        window.clearTimeout(closeTimerRef.current);
+        closeTimerRef.current = 0;
       }
+      setOpenOrigin(
+        reducedMotion
+          ? { dx: 0, dy: 0, scale: 1, spineW: 64, tilt: 0, leanDx: 0, leanDy: 0 }
+          : measureBookOrigin(idx, 'open')
+      );
       resetFlip();
-      setActiveIdx(idx);
+      // Reset shelf hover immediately so the hidden shelf holds exact resting spine slots for closing
+      setActiveIdx(null);
       lastOpenedRef.current = idx;
+      setIsClosing(false);
       setIsOpening(!reducedMotion);
       setOpenIdx(idx);
     },
-    [reducedMotion, resetFlip]
+    [measureBookOrigin, reducedMotion, resetFlip]
   );
 
-  const handleClose = useCallback(() => {
+  const finishClose = useCallback(() => {
+    if (closeTimerRef.current) {
+      window.clearTimeout(closeTimerRef.current);
+      closeTimerRef.current = 0;
+    }
     const restoreIdx = lastOpenedRef.current;
     resetFlip();
     setOpenIdx(null);
     setIsOpening(false);
+    setIsClosing(false);
     if (restoreIdx !== null) {
       window.requestAnimationFrame(() => {
+        // Restore focus for keyboard users without re-triggering the hover pull-open state
+        skipNextFocusRef.current = true;
         bookBtnRefs.current[restoreIdx]?.focus();
+        skipNextFocusRef.current = false;
       });
     }
   }, [resetFlip]);
 
+  const handleClose = useCallback(() => {
+    if (openIdx === null || isClosing) return;
+    if (reducedMotion) {
+      finishClose();
+      return;
+    }
+    // Snap any mid-flight flip cleanly so the closing cover folds the settled spread back onto the shelf
+    const settleTarget: 0 | 1 = flipCurrentRef.current >= 0.5 ? 1 : 0;
+    if (flipRafRef.current) {
+      cancelAnimationFrame(flipRafRef.current);
+      flipRafRef.current = 0;
+    }
+    flipCurrentRef.current = settleTarget;
+    flipTargetRef.current = settleTarget;
+    flipVelRef.current = 0;
+    commitFlipVars(settleTarget, 0);
+    setSpreadPage(settleTarget);
+    setActiveIdx(null);
+    const origin = measureBookOrigin(openIdx, 'close');
+    setOpenOrigin(origin);
+    setIsOpening(false);
+    setIsClosing(true);
+    closeTimerRef.current = window.setTimeout(finishClose, origin.tilt !== 0 ? 1340 : 1240);
+  }, [commitFlipVars, finishClose, isClosing, measureBookOrigin, openIdx, reducedMotion]);
+
   const switchBook = useCallback(
     (delta: number) => {
+      if (closeTimerRef.current) {
+        window.clearTimeout(closeTimerRef.current);
+        closeTimerRef.current = 0;
+      }
       resetFlip();
+      setIsClosing(false);
       setOpenIdx((prev) => {
         if (prev === null) return null;
         const next = (prev + delta + books.length) % books.length;
         lastOpenedRef.current = next;
-        setActiveIdx(next);
-        setOpenOrigin({ dx: delta > 0 ? 120 : -120, dy: 28, scale: 0.72 });
+        setActiveIdx(null);
+        setOpenOrigin({
+          dx: delta > 0 ? 120 : -120,
+          dy: 28,
+          scale: 0.72,
+          spineW: 64,
+          tilt: 0,
+          leanDx: 0,
+          leanDy: 0,
+        });
         setIsOpening(!reducedMotion);
         return next;
       });
     },
     [books.length, reducedMotion, resetFlip]
   );
+
+  useEffect(() => {
+    onOpenChange?.(openIdx !== null && !isClosing);
+  }, [isClosing, onOpenChange, openIdx]);
 
   useEffect(() => {
     if (openIdx !== null) closeBtnRef.current?.focus();
@@ -562,7 +668,7 @@ export function ProjectsSection({
     const onWheel = (e: WheelEvent) => {
       e.preventDefault();
       e.stopPropagation();
-      if (isOpening) return;
+      if (isOpening || isClosing) return;
       const raw = Math.abs(e.deltaY) >= Math.abs(e.deltaX) ? e.deltaY : e.deltaX;
       // Add a gentle air impulse so scrolling floats the loose paper freely with gravity
       flipVelRef.current += Math.max(-2.1, Math.min(2.1, raw * 0.0085));
@@ -587,12 +693,12 @@ export function ProjectsSection({
       overlay?.removeEventListener('wheel', onWheel);
       window.removeEventListener('keydown', onKeyDown);
     };
-  }, [handleClose, isOpening, openIdx, setFlipTarget, switchBook]);
+  }, [handleClose, isClosing, isOpening, openIdx, setFlipTarget, switchBook]);
 
   // Smooth corner dog-ear curl tracking cursor proximity over the open book
   const onBookPointerMove = (e: ReactPointerEvent<HTMLElement>) => {
     const el = openBookRef.current;
-    if (!el || isOpening || reducedMotion) return;
+    if (!el || isOpening || isClosing || reducedMotion) return;
 
     if (dragRef.current.active) {
       const rect = el.getBoundingClientRect();
@@ -636,10 +742,11 @@ export function ProjectsSection({
   };
 
   const onBookPointerDown = (e: ReactPointerEvent<HTMLElement>) => {
-    if (isOpening || e.button !== 0) return;
+    if (isOpening || isClosing || e.button !== 0) return;
     const target = e.target as HTMLElement;
     if (target.closest('a, button:not(.dot-page-curl)')) return;
     suppressCurlClickRef.current = false;
+    backdropDownRef.current = false;
     dragRef.current = {
       active: true,
       startX: e.clientX,
@@ -687,7 +794,7 @@ export function ProjectsSection({
   return (
     <section
       id="projects"
-      className={`dot-projects ${reducedMotion ? 'dot-projects--static' : ''} ${shelfReady ? 'dot-projects--ready' : ''} ${openBook ? 'dot-projects--open' : ''}`}
+      className={`dot-projects ${reducedMotion ? 'dot-projects--static' : ''} ${shelfReady ? 'dot-projects--ready' : ''} ${openBook && !isClosing ? 'dot-projects--open' : ''} ${isClosing ? 'dot-projects--closing' : ''}`}
       aria-labelledby="projects-heading"
     >
       {/* Quiet monochrome gallery-wall prints adding room depth behind the shelf */}
@@ -818,10 +925,17 @@ export function ProjectsSection({
                     isRight={hasActive && idx > activeIdx}
                     openIdx={openIdx}
                     openOpen={Boolean(openBook)}
+                    isAway={openIdx === idx && (isOpening || isClosing)}
                     onRegister={(i, el) => {
                       bookBtnRefs.current[i] = el;
                     }}
-                    onActivate={setActiveIdx}
+                    onActivate={(i) => {
+                      if (skipNextFocusRef.current) {
+                        skipNextFocusRef.current = false;
+                        return;
+                      }
+                      setActiveIdx(i);
+                    }}
                     onKeyDown={onBookKeyDown}
                     onOpen={handleOpen}
                   />
@@ -859,15 +973,48 @@ export function ProjectsSection({
           <div className="dot-wood-plank" aria-hidden="true" />
           <p className="dot-shelf-hint">Click a book to open it</p>
         </div>
+      </div>
 
-        {/* Real 3D hardcover book lifting off the shelf, opening, and continuously flipping with cursor/wheel */}
-        {openBook ? (
+      {/* Real 3D hardcover book lifting off the shelf, opening, and continuously flipping with cursor/wheel */}
+      {openBook ? (
+        <div
+          ref={spreadOverlayRef}
+          className={`dot-spread ${isClosing ? 'dot-spread--closing' : ''}`}
+          role="dialog"
+          aria-modal="false"
+          aria-labelledby="dot-spread-title"
+        >
+          <button
+            type="button"
+            className="dot-spread__backdrop"
+            aria-label="Close project book"
+            tabIndex={-1}
+            onPointerDown={() => {
+              backdropDownRef.current = true;
+            }}
+            onClick={() => {
+              if (backdropDownRef.current === false) {
+                backdropDownRef.current = null;
+                return;
+              }
+              backdropDownRef.current = null;
+              handleClose();
+            }}
+          />
+
           <div
-            ref={spreadOverlayRef}
-            className="dot-spread"
-            role="dialog"
-            aria-modal="false"
-            aria-labelledby="dot-spread-title"
+            className="dot-spread__wrap"
+            style={
+              {
+                '--origin-x': `${openOrigin.dx}px`,
+                '--origin-y': `${openOrigin.dy}px`,
+                '--origin-scale': openOrigin.scale.toFixed(3),
+                '--origin-spine-w': `${openOrigin.spineW}px`,
+                '--origin-tilt': `${openOrigin.tilt}deg`,
+                '--origin-lean-dx': `${openOrigin.leanDx}px`,
+                '--origin-lean-dy': `${openOrigin.leanDy}px`,
+              } as CSSProperties
+            }
           >
             <button
               ref={closeBtnRef}
@@ -878,17 +1025,14 @@ export function ProjectsSection({
               Close ✕
             </button>
 
-            <div className="dot-spread__wrap">
-              <article
+            <article
                 ref={openBookRef}
                 key={openBook.id}
-                className={`dot-open-book dot-open-book--${openBook.tone} ${isOpening ? 'dot-open-book--opening' : ''} ${spreadPage === 1 ? 'dot-open-book--page2' : ''}`}
+                className={`dot-open-book dot-open-book--${openBook.tone} ${isOpening ? 'dot-open-book--opening' : ''} ${isClosing ? 'dot-open-book--closing' : ''} ${isClosing && openOrigin.tilt !== 0 ? 'dot-open-book--closing-tilt' : ''} ${spreadPage === 1 ? 'dot-open-book--page2' : ''}`}
                 style={
                   {
                     '--book-board': openBook.spineBg,
-                    '--origin-x': `${openOrigin.dx}px`,
-                    '--origin-y': `${openOrigin.dy}px`,
-                    '--origin-scale': openOrigin.scale.toFixed(3),
+                    '--spine-bg': openBook.spineBg,
                     '--flip-p': '0',
                     '--flip-bend': '0',
                     '--flip-lag': '0',
@@ -903,6 +1047,14 @@ export function ProjectsSection({
                 onPointerDown={onBookPointerDown}
                 onPointerUp={onBookPointerUp}
                 onPointerCancel={onBookPointerUp}
+                onAnimationEnd={(e) => {
+                  if (
+                    e.animationName === 'bookCenterAndReturn' ||
+                    e.animationName === 'bookCenterAndReturnTilt'
+                  ) {
+                    finishClose();
+                  }
+                }}
               >
                 {/* Permanent base left page: Spread 1 (01 Overview) */}
                 <div
@@ -944,7 +1096,7 @@ export function ProjectsSection({
                 </div>
 
                 {/* Interactive bottom dog-ear corners folding up on hover */}
-                {!isOpening && spreadPage === 0 ? (
+                {!isOpening && !isClosing && spreadPage === 0 ? (
                   <button
                     type="button"
                     className="dot-page-curl dot-page-curl--right"
@@ -958,7 +1110,7 @@ export function ProjectsSection({
                     }}
                   />
                 ) : null}
-                {!isOpening && spreadPage === 1 ? (
+                {!isOpening && !isClosing && spreadPage === 1 ? (
                   <button
                     type="button"
                     className="dot-page-curl dot-page-curl--left"
@@ -973,10 +1125,26 @@ export function ProjectsSection({
                   />
                 ) : null}
 
-                {/* Hardcover front board: lifts closed, then swings open carrying the left page + real board frame */}
-                {isOpening ? (
+                {/* Standing spine revealed as the closed book turns sideways straight into its empty shelf slot */}
+                {isClosing ? (
                   <div
-                    className="dot-flip-leaf dot-flip-leaf--cover"
+                    className={`dot-open-book__closing-spine dot-book--${openBook.tone}`}
+                    aria-hidden="true"
+                  >
+                    <span className="dot-book__spine">
+                      <span className="dot-book__spine-band dot-book__spine-band--top" />
+                      <span className="dot-book__spine-num">{openBook.index}</span>
+                      <span className="dot-book__spine-title">{openBook.title}</span>
+                      <span className="dot-book__spine-year">&apos;{openBook.year.slice(-2)}</span>
+                      <span className="dot-book__spine-band dot-book__spine-band--bot" />
+                    </span>
+                  </div>
+                ) : null}
+
+                {/* Hardcover front board: lifts closed and opens, or folds shut over the current spread and returns */}
+                {isOpening || isClosing ? (
+                  <div
+                    className={`dot-flip-leaf ${isClosing ? 'dot-flip-leaf--cover-close' : 'dot-flip-leaf--cover'}`}
                     aria-hidden="true"
                     onAnimationEnd={(e) => {
                       if (e.animationName === 'bookCoverOpen') setIsOpening(false);
@@ -987,7 +1155,11 @@ export function ProjectsSection({
                     </div>
                     <div className="dot-flip-leaf__face dot-flip-leaf__face--back dot-open-book__cover-back">
                       <div className="dot-open-book__page dot-open-book__page--left">
-                        <OverviewLeftPage book={openBook} active={false} showId={false} />
+                        {isClosing && spreadPage === 1 ? (
+                          <NotesLeftPage book={openBook} />
+                        ) : (
+                          <OverviewLeftPage book={openBook} active={false} showId={false} />
+                        )}
                       </div>
                     </div>
                   </div>
@@ -1015,10 +1187,9 @@ export function ProjectsSection({
                   Next Book →
                 </button>
               </div>
-            </div>
           </div>
-        ) : null}
-      </div>
+        </div>
+      ) : null}
     </section>
   );
 }

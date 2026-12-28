@@ -493,6 +493,7 @@ body {
   filter: none;
   transform: translate3d(-50%, -50%, 0) scale(1);
   transform-origin: center center;
+  transition: opacity 0.32s ease;
   will-change: transform;
 }
 
@@ -504,6 +505,10 @@ body {
 
 .dot-track--scrolling .dot-morph-wordmark {
   opacity: 1;
+}
+
+.dot-track--scrolling .dot-morph-wordmark.dot-morph-wordmark--hidden {
+  opacity: 0;
 }
 
 .dot-scroll-cue {
@@ -623,6 +628,11 @@ body {
   letter-spacing: -0.025em;
   line-height: 0.95;
   color: #f3f5f8;
+  transition: opacity 0.32s ease;
+}
+
+.dot-projects--open .dot-projects__title {
+  opacity: 0;
 }
 
 .dot-projects__submeta {
@@ -686,9 +696,25 @@ body {
 
 .dot-projects--open .dot-shelf-stage {
   opacity: 0;
-  transform: translate3d(0, 8px, 0) scale(0.985);
   pointer-events: none;
-  transition: opacity 0.09s ease, transform 0.16s ease;
+  transition: opacity 0.09s ease;
+}
+
+.dot-projects--closing .dot-shelf-stage {
+  pointer-events: none;
+  transition: opacity 0.42s ease 0.22s;
+}
+
+/* Collapse shelf width transitions while open so closing always measures exact resting spine positions */
+.dot-projects--open .dot-book,
+.dot-projects--closing .dot-book {
+  transition: none;
+}
+
+/* Higher specificity beats .dot-book-slot opacity rule declared below */
+.dot-book-slot.dot-book-slot--away {
+  opacity: 0;
+  pointer-events: none;
 }
 
 .dot-shelf {
@@ -1698,15 +1724,38 @@ body {
   display: flex;
   align-items: center;
   justify-content: center;
-  padding: clamp(0.4rem, 1vh, 0.9rem) 0 clamp(2.1rem, 4.5vh, 2.85rem);
+  padding: clamp(1rem, 2vh, 1.75rem) clamp(1rem, 3vw, 2.5rem);
   perspective: 2200px;
 }
 
-.dot-spread__close {
+.dot-spread--closing .dot-spread__backdrop,
+.dot-spread--closing .dot-spread__close,
+.dot-spread--closing .dot-open-book,
+.dot-spread--closing .dot-spread__bar {
+  pointer-events: none;
+}
+
+.dot-spread--closing .dot-spread__close,
+.dot-spread--closing .dot-spread__bar {
+  opacity: 0;
+  animation: none;
+  transition: opacity 0.18s ease;
+}
+
+.dot-spread__backdrop {
   position: absolute;
-  top: 0;
-  right: clamp(2.8rem, 4.5vw, 4rem);
-  z-index: 20;
+  inset: 0;
+  z-index: 0;
+  border: 0;
+  padding: 0;
+  background: transparent;
+  cursor: default;
+}
+
+.dot-spread__close {
+  position: relative;
+  align-self: flex-end;
+  pointer-events: auto;
   padding: 0.44rem 1.05rem;
   border: 1px solid rgba(243, 245, 248, 0.28);
   border-radius: 999px;
@@ -1729,12 +1778,30 @@ body {
 }
 
 .dot-spread__wrap {
-  width: min(100%, calc(min(58vh, 510px) * 1.5));
+  position: relative;
+  z-index: 1;
+  width: min(100%, calc(min(74vh, 660px, calc(100dvh - 196px)) * 1.5));
   display: flex;
   flex-direction: column;
   align-items: center;
-  gap: 0.85rem;
+  gap: 0.65rem;
+  pointer-events: none;
   perspective: 2800px;
+}
+
+/* Track the camera vanishing point to the target slot so every book lands straight-on like FOLIO & DRIFT */
+.dot-spread--closing .dot-spread__wrap {
+  animation: closingPerspective 1.18s cubic-bezier(0.34, 0.04, 0.22, 1) both;
+}
+
+@keyframes closingPerspective {
+  0%, 42% {
+    perspective-origin: 50% 50%;
+  }
+
+  74%, 100% {
+    perspective-origin: calc(50% + var(--origin-x, 0px)) calc(50% + var(--origin-y, 0px));
+  }
 }
 
 .dot-open-book {
@@ -1750,6 +1817,7 @@ body {
   border-radius: 5px;
   background: var(--book-board, #101319);
   padding: 7px 9px 10px;
+  pointer-events: auto;
   transform-style: preserve-3d;
   box-shadow:
     -3px 0 0 -1px rgba(235, 229, 212, 0.22),
@@ -1776,14 +1844,62 @@ body {
 }
 
 /* While lifting closed off the shelf, hide left spread half so only the solid closed book travels */
-.dot-open-book--opening {
+.dot-open-book--opening,
+.dot-open-book--closing {
   background: transparent;
   box-shadow: none;
+}
+
+.dot-open-book--opening {
   transform-origin: 75% 50%;
   animation: bookTravelAndCenter 1.18s cubic-bezier(0.22, 1, 0.36, 1) both;
 }
 
-.dot-open-book--opening > .dot-open-book__page--left {
+/* Pivot closing return right on the spine hinge (50% 50%) so turning 90deg causes zero Z lunge */
+.dot-open-book--closing {
+  transform-origin: 50% 50%;
+  animation: bookCenterAndReturn 1.18s cubic-bezier(0.34, 0.04, 0.22, 1) both;
+}
+
+.dot-open-book--closing-tilt {
+  animation: bookCenterAndReturnTilt 1.28s cubic-bezier(0.34, 0.04, 0.22, 1) both;
+}
+
+.dot-open-book__closing-spine {
+  position: absolute;
+  top: 0;
+  bottom: 0;
+  right: 50%;
+  width: calc(var(--origin-spine-w, 64px) / var(--origin-scale, 0.62));
+  transform-origin: right center;
+  transform: translateZ(3px) rotateY(-90deg);
+  backface-visibility: hidden;
+  -webkit-backface-visibility: hidden;
+  z-index: 11;
+  pointer-events: none;
+}
+
+.dot-open-book__closing-spine .dot-book__spine {
+  padding: calc(0.78rem / var(--origin-scale, 0.62)) calc(0.25rem / var(--origin-scale, 0.62)) calc(0.68rem / var(--origin-scale, 0.62));
+}
+
+.dot-open-book__closing-spine .dot-book__spine-num,
+.dot-open-book__closing-spine .dot-book__spine-year {
+  font-size: calc(0.62rem / var(--origin-scale, 0.62));
+}
+
+.dot-open-book__closing-spine .dot-book__spine-title {
+  font-size: calc(clamp(0.84rem, 1.05vw, 1.04rem) / var(--origin-scale, 0.62));
+}
+
+.dot-open-book__closing-spine .dot-book__spine-band {
+  height: calc(4px / var(--origin-scale, 0.62));
+}
+
+.dot-open-book--opening > .dot-open-book__page--left,
+.dot-open-book--closing > .dot-open-book__page--left,
+.dot-open-book--closing .dot-open-book__flat-page--left,
+.dot-open-book--closing .dot-paper-leaf {
   visibility: hidden;
 }
 
@@ -1797,8 +1913,26 @@ body {
     18px 26px 56px rgba(0, 0, 0, 0.78);
 }
 
+/* Omit cast drop shadow on closing cover so turning 90deg never projects a vertical blade past the plank */
+.dot-open-book--closing > .dot-open-book__page--right {
+  box-shadow:
+    9px 0 0 var(--book-board),
+    0 -7px 0 var(--book-board),
+    0 10px 0 var(--book-board),
+    9px -7px 0 var(--book-board),
+    9px 10px 0 var(--book-board);
+}
+
+.dot-open-book--closing .dot-open-book__cover-front {
+  box-shadow: 0 0 0 1px rgba(255, 255, 255, 0.12);
+}
+
 .dot-open-book--opening .dot-open-book__gutter {
   animation: gutterReveal 0.55s ease 0.4s both;
+}
+
+.dot-open-book--closing .dot-open-book__gutter {
+  animation: gutterHide 0.32s ease 0.12s both;
 }
 
 .dot-open-book__cover-front {
@@ -1844,6 +1978,48 @@ body {
   }
 }
 
+/* Finish the 90deg turn slightly above the shelf (74%) before sliding straight down so the cover never clips neighboring books */
+@keyframes bookCenterAndReturn {
+  0% {
+    transform: translate3d(0, 0, 0) rotateZ(0deg) scale(1) rotateY(0deg);
+  }
+
+  42% {
+    transform: translate3d(-25%, 0, 0) rotateZ(0deg) scale(1) rotateY(0deg);
+  }
+
+  74% {
+    transform: translate3d(calc(var(--origin-x, 0px) + var(--origin-spine-w, 64px) * 0.5 - 3px * var(--origin-scale, 0.62)), calc(var(--origin-y, 80px) - 52px), 0) rotateZ(0deg) scale(var(--origin-scale, 0.62)) rotateY(90deg);
+  }
+
+  96%, 100% {
+    transform: translate3d(calc(var(--origin-x, 0px) + var(--origin-spine-w, 64px) * 0.5 - 3px * var(--origin-scale, 0.62)), var(--origin-y, 80px), 0) rotateZ(0deg) scale(var(--origin-scale, 0.62)) rotateY(90deg);
+  }
+}
+
+/* Tilted book (PRISM): land upright on the plank clear of DRIFT, then tip -9deg sideways to rest against it (rotateZ outside rotateY) */
+@keyframes bookCenterAndReturnTilt {
+  0% {
+    transform: translate3d(0, 0, 0) rotateZ(0deg) scale(1) rotateY(0deg);
+  }
+
+  40% {
+    transform: translate3d(-25%, 0, 0) rotateZ(0deg) scale(1) rotateY(0deg);
+  }
+
+  68% {
+    transform: translate3d(calc(var(--origin-x, 0px) + var(--origin-lean-dx, 28px) + var(--origin-spine-w, 64px) * 0.5 - 3px * var(--origin-scale, 0.62)), calc(var(--origin-y, 80px) + var(--origin-lean-dy, 0px) - 48px), 0) rotateZ(0deg) scale(var(--origin-scale, 0.62)) rotateY(90deg);
+  }
+
+  82% {
+    transform: translate3d(calc(var(--origin-x, 0px) + var(--origin-lean-dx, 28px) + var(--origin-spine-w, 64px) * 0.5 - 3px * var(--origin-scale, 0.62)), calc(var(--origin-y, 80px) + var(--origin-lean-dy, 0px)), 0) rotateZ(0deg) scale(var(--origin-scale, 0.62)) rotateY(90deg);
+  }
+
+  96%, 100% {
+    transform: translate3d(calc(var(--origin-x, 0px) + var(--origin-spine-w, 64px) * 0.5 - 3px * var(--origin-scale, 0.62)), var(--origin-y, 80px), 0) rotateZ(var(--origin-tilt, -9deg)) scale(var(--origin-scale, 0.62)) rotateY(90deg);
+  }
+}
+
 @keyframes gutterReveal {
   from {
     opacity: 0;
@@ -1851,6 +2027,16 @@ body {
 
   to {
     opacity: 1;
+  }
+}
+
+@keyframes gutterHide {
+  from {
+    opacity: 1;
+  }
+
+  to {
+    opacity: 0;
   }
 }
 
@@ -1979,7 +2165,7 @@ body {
   visibility: hidden;
 }
 
-.dot-open-book--page2 .dot-open-book__flat-page--left {
+.dot-open-book--page2:not(.dot-open-book--closing) .dot-open-book__flat-page--left {
   visibility: visible;
 }
 
@@ -2080,6 +2266,15 @@ body {
 
 .dot-flip-leaf--cover .dot-flip-leaf__face::after {
   animation: pageShadowSweep 0.82s cubic-bezier(0.32, 0.08, 0.22, 1) 0.36s both;
+}
+
+.dot-flip-leaf--cover-close {
+  z-index: 12;
+  animation: bookCoverClose 0.5s cubic-bezier(0.42, 0, 0.2, 1) both;
+}
+
+.dot-flip-leaf--cover-close .dot-flip-leaf__face::after {
+  animation: pageShadowSweep 0.5s cubic-bezier(0.42, 0, 0.2, 1) both;
 }
 
 /* Tactile bottom dog-ear corner curl lifted cleanly above the leaf in 3D space */
@@ -2183,6 +2378,16 @@ body {
 
   100% {
     transform: translateZ(3px) rotateY(-180deg);
+  }
+}
+
+@keyframes bookCoverClose {
+  0% {
+    transform: translateZ(3px) rotateY(-180deg);
+  }
+
+  100% {
+    transform: translateZ(3px) rotateY(0deg);
   }
 }
 
@@ -2444,6 +2649,7 @@ body {
   align-items: center;
   justify-content: center;
   gap: 1.5rem;
+  pointer-events: auto;
   animation: barFadeIn 0.38s ease 0.72s both;
 }
 
@@ -2937,7 +3143,7 @@ body,
     0 0 0 1px rgba(17, 21, 29, 0.18);
 }
 
-:root[data-daylight] .dot-open-book {
+:root[data-daylight] .dot-open-book:not(.dot-open-book--opening):not(.dot-open-book--closing) {
   box-shadow:
     -6px 0 0 -1px rgba(17, 21, 29, 0.14),
     6px 0 0 -1px rgba(17, 21, 29, 0.14),

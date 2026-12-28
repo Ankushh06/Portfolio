@@ -51,6 +51,7 @@ export function ParticleHero({ reducedMotion }: ParticleHeroProps) {
   const [menuOpen, setMenuOpen] = useState(false);
   const [activeSection, setActiveSection] = useState<'home' | 'projects'>('home');
   const [shelfReady, setShelfReady] = useState(reducedMotion);
+  const [bookOpen, setBookOpen] = useState(false);
   const [daylight, setDaylight] = useState(false);
 
   useEffect(() => {
@@ -513,7 +514,11 @@ export function ParticleHero({ reducedMotion }: ParticleHeroProps) {
 
       {/* Scroll-linked wordmark layer sits outside .dot-stage so it stays above the Projects wall */}
       {!reducedMotion && isSettled ? (
-        <div ref={morphWordRef} className="dot-wordmark dot-morph-wordmark" aria-hidden="true">
+        <div
+          ref={morphWordRef}
+          className={`dot-wordmark dot-morph-wordmark ${bookOpen ? 'dot-morph-wordmark--hidden' : ''}`}
+          aria-hidden="true"
+        >
           {MORPH_SLOTS.map((slot, idx) => (
             <span
               key={`scroll-morph-${idx}`}
@@ -547,6 +552,7 @@ export function ParticleHero({ reducedMotion }: ParticleHeroProps) {
         <ProjectsSection
           reducedMotion={false}
           shelfReady={shelfReady}
+          onOpenChange={setBookOpen}
         />
       ) : null}
     </div>
@@ -564,7 +570,7 @@ export function ParticleHero({ reducedMotion }: ParticleHeroProps) {
         />
         <main>
           {stageContent}
-          <ProjectsSection reducedMotion shelfReady />
+          <ProjectsSection reducedMotion shelfReady onOpenChange={setBookOpen} />
         </main>
       </>
     );

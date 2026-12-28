@@ -99,8 +99,15 @@ describe('App monochrome dot-portrait hero (page 1)', () => {
       expect(screen.getByRole('heading', { level: 3, name: 'How it was built' })).toBeInTheDocument();
       expect(screen.getByText(/Spread 2 \/ 2/i)).toBeInTheDocument();
 
-      // Escape closes the spread back to the shelf
+      // Escape closes the spread back to the shelf without leaving the book pulled open
       fireEvent.keyDown(window, { key: 'Escape' });
+      expect(screen.queryByRole('dialog')).not.toBeInTheDocument();
+      expect(container.querySelector('.dot-book--pulled')).not.toBeInTheDocument();
+
+      // Clicking the blank backdrop closes the book too
+      fireEvent.click(screen.getByRole('button', { name: /NOCTURNE —/i }));
+      expect(screen.getByRole('dialog')).toBeInTheDocument();
+      fireEvent.click(screen.getByRole('button', { name: /Close project book/i }));
       expect(screen.queryByRole('dialog')).not.toBeInTheDocument();
 
       // Pull-chain toggles daylight theme cleanly via keyboard
