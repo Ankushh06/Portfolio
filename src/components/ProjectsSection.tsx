@@ -333,16 +333,6 @@ export function ProjectsSection({
     };
   }, []);
 
-  const stepActive = useCallback(
-    (delta: number) => {
-      setActiveIdx((prev) => {
-        if (prev === null) return delta > 0 ? 0 : books.length - 1;
-        return (prev + delta + books.length) % books.length;
-      });
-    },
-    [books.length]
-  );
-
   const handleOpen = useCallback(
     (idx: number) => {
       const btn = bookBtnRefs.current[idx];
@@ -536,17 +526,26 @@ export function ProjectsSection({
         </h2>
 
         <div className="dot-shelf-stage" aria-hidden={openBook ? true : undefined}>
-          <div
-            className="dot-shelf"
-            role="list"
-            aria-label="Project bookshelf — hover to pull a book, click to open"
-            onMouseLeave={() => setActiveIdx(null)}
-            onBlur={(e) => {
-              if (!e.currentTarget.contains(e.relatedTarget as Node | null)) {
-                setActiveIdx(null);
-              }
-            }}
-          >
+          <div className="dot-library">
+            {/* Subtle overhead library reading-lamp rail & soft light cone */}
+            <div className="dot-library__lamp" aria-hidden="true">
+              <span className="dot-library__lamp-bar" />
+            </div>
+
+            <div className="dot-library__bay">
+              <div className="dot-library__row">
+                <span className="dot-bookend dot-bookend--left" aria-hidden="true" />
+                <div
+                  className="dot-shelf"
+                  role="list"
+                  aria-label="Project bookshelf — hover to pull a book, click to open"
+                  onMouseLeave={() => setActiveIdx(null)}
+                  onBlur={(e) => {
+                    if (!e.currentTarget.contains(e.relatedTarget as Node | null)) {
+                      setActiveIdx(null);
+                    }
+                  }}
+                >
             {books.map((book, idx) => {
               const hasActive = shelfReady && activeIdx !== null;
               const isActive = hasActive && idx === activeIdx;
@@ -600,41 +599,19 @@ export function ProjectsSection({
                 </div>
               );
             })}
-          </div>
+                </div>
+                <span className="dot-bookend dot-bookend--right" aria-hidden="true" />
+              </div>
 
-          <div className="dot-shelf__plinth" aria-hidden="true" />
-
-          <div className="dot-shelf__caption">
-            <h3 className="dot-shelf__active-title">
-              {activeBook ? activeBook.title : 'Select a Project'}
-            </h3>
-            <div className="dot-shelf__nav-row">
-              <button
-                type="button"
-                className="dot-shelf__arrow"
-                aria-label="Previous project"
-                tabIndex={openBook ? -1 : 0}
-                onClick={() => stepActive(-1)}
-              >
-                ←
-              </button>
-              <p className="dot-shelf__active-meta">
-                <span>
-                  {activeBook ? activeBook.tagline : 'Hover a spine to pull it out, click to open'}
+              {/* Beveled solid library shelf plank + live engraved catalog plaque */}
+              <div className="dot-shelf__plinth">
+                <span className="dot-shelf__plaque" aria-live="polite">
+                  {activeBook
+                    ? `${activeBook.title} · ${activeBook.year} — ${activeBook.tagline}`
+                    : 'Vol. I — VIII · Archive'}
                 </span>
-                <span className="dot-shelf__active-year">
-                  {activeBook ? activeBook.year : `${String(books.length).padStart(2, '0')} Volumes`}
-                </span>
-              </p>
-              <button
-                type="button"
-                className="dot-shelf__arrow"
-                aria-label="Next project"
-                tabIndex={openBook ? -1 : 0}
-                onClick={() => stepActive(1)}
-              >
-                →
-              </button>
+              </div>
+              <div className="dot-shelf__under-shadow" aria-hidden="true" />
             </div>
           </div>
         </div>

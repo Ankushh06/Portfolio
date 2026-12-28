@@ -150,6 +150,8 @@ export function ParticleHero({ reducedMotion }: ParticleHeroProps) {
       if (nextActive !== lastActive) {
         lastActive = nextActive;
         setActiveSection(nextActive);
+        // Turn the light back off when leaving Projects back to the Hero screen
+        if (nextActive === 'home') setDaylight(false);
       }
 
       const nextShelfReady = p >= 0.7;
@@ -275,6 +277,7 @@ export function ParticleHero({ reducedMotion }: ParticleHeroProps) {
     if (window.scrollY > 0) window.scrollTo({ top: 0, behavior: 'auto' });
     scrollProgressRef.current = 0;
     setActiveSection('home');
+    setDaylight(false);
     setPhase('symbol');
     setMorphElapsed(0);
     setReplayNonce((n) => n + 1);

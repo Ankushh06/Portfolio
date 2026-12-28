@@ -73,21 +73,18 @@ describe('App monochrome dot-portrait hero (page 1)', () => {
       expect(container.querySelector('.dot-projects--static')).toBeInTheDocument();
       expect(screen.getByRole('heading', { level: 2, name: 'PROJECTS' })).toBeInTheDocument();
       expect(container.querySelectorAll('.dot-book')).toHaveLength(8);
-      // All books stay closed on the shelf until hovered, focused, or stepped
+      // All books stay closed on the shelf until hovered or focused; plaque shows archive default
       expect(container.querySelector('.dot-book--pulled')).not.toBeInTheDocument();
-      expect(screen.getByRole('heading', { level: 3, name: 'Select a Project' })).toBeInTheDocument();
+      expect(container.querySelector('.dot-shelf__plaque')).toHaveTextContent(/Vol\. I — VIII/i);
 
-      // Hovering pulls a book open, leaving the shelf closes it again
+      // Hovering pulls a book open and updates the engraved shelf plaque, leaving resets both
       const atlasBtn = screen.getByRole('button', { name: /ATLAS —/i });
       fireEvent.mouseEnter(atlasBtn);
       expect(atlasBtn).toHaveClass('dot-book--pulled');
-      expect(screen.getByRole('heading', { level: 3, name: 'ATLAS' })).toBeInTheDocument();
+      expect(container.querySelector('.dot-shelf__plaque')).toHaveTextContent(/ATLAS · 2025/i);
       fireEvent.mouseLeave(container.querySelector('.dot-shelf')!);
       expect(container.querySelector('.dot-book--pulled')).not.toBeInTheDocument();
-
-      // Next arrow steps from closed -> first book (NOCTURNE)
-      fireEvent.click(screen.getByRole('button', { name: 'Next project' }));
-      expect(screen.getByRole('heading', { level: 3, name: 'NOCTURNE' })).toBeInTheDocument();
+      expect(container.querySelector('.dot-shelf__plaque')).toHaveTextContent(/Vol\. I — VIII/i);
 
       // Clicking a book flips open the hardcover book spread with preview photo
       fireEvent.click(screen.getByRole('button', { name: /NOCTURNE —/i }));

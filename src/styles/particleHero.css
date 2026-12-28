@@ -523,8 +523,8 @@ body {
   visibility: hidden;
   contain: layout style;
   will-change: opacity;
-  --shelf-h: clamp(248px, 39vh, 345px);
-  --cover-w: clamp(190px, 16vw, 242px);
+  --shelf-h: clamp(290px, 50vh, 450px);
+  --cover-w: clamp(220px, 20vw, 310px);
 }
 
 .dot-track--projects .dot-projects {
@@ -568,14 +568,106 @@ body {
   pointer-events: none;
 }
 
+/* =========================================================
+   ARCHITECTURAL LIBRARY ALCOVE, LAMP, BOOKENDS & SHELF PLANK
+   ========================================================= */
+.dot-library {
+  position: relative;
+  width: min(100%, 1060px);
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+}
+
+.dot-library__lamp {
+  position: relative;
+  z-index: 4;
+  width: 100%;
+  display: flex;
+  justify-content: center;
+  margin-bottom: -1px;
+  pointer-events: none;
+  opacity: var(--plinth-p, 1);
+}
+
+.dot-library__lamp-bar {
+  width: clamp(140px, 22vw, 240px);
+  height: 5px;
+  border-radius: 999px;
+  background: linear-gradient(180deg, #e8edf5 0%, #6d7687 100%);
+  box-shadow:
+    0 2px 10px rgba(255, 255, 255, 0.42),
+    0 28px 90px 16px rgba(255, 248, 232, 0.14);
+}
+
+.dot-library__bay {
+  position: relative;
+  width: 100%;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  padding: clamp(1.25rem, 2.8vh, 2.2rem) clamp(0.75rem, 2.4vw, 2rem) 0;
+  border-top: 2px solid rgba(243, 245, 248, 0.18);
+  border-left: 10px solid #10141c;
+  border-right: 10px solid #10141c;
+  background:
+    radial-gradient(62% 90% at 50% 0%, rgba(255, 248, 234, 0.085) 0%, rgba(255, 248, 234, 0.015) 48%, transparent 78%),
+    linear-gradient(180deg, rgba(16, 20, 28, 0.72) 0%, rgba(7, 9, 14, 0.88) 70%, rgba(4, 6, 9, 0.96) 100%);
+  box-shadow:
+    inset 0 22px 44px -18px rgba(0, 0, 0, 0.78),
+    inset 22px 0 36px -22px rgba(0, 0, 0, 0.85),
+    inset -22px 0 36px -22px rgba(0, 0, 0, 0.85),
+    inset 0 -18px 28px -18px rgba(0, 0, 0, 0.7);
+}
+
+.dot-library__row {
+  width: 100%;
+  display: flex;
+  align-items: flex-end;
+  justify-content: center;
+  gap: clamp(6px, 0.7vw, 12px);
+}
+
+.dot-bookend {
+  position: relative;
+  flex: 0 0 auto;
+  width: clamp(12px, 1.3vw, 18px);
+  height: calc(var(--shelf-h) * 0.44);
+  border-radius: 2px 2px 0 0;
+  background: linear-gradient(90deg, #272d38 0%, #11151d 55%, #07090d 100%);
+  box-shadow:
+    inset 1px 0 1px rgba(255, 255, 255, 0.16),
+    0 10px 22px rgba(0, 0, 0, 0.6);
+  opacity: var(--plinth-p, 1);
+}
+
+.dot-bookend::after {
+  content: '';
+  position: absolute;
+  bottom: 0;
+  width: 24px;
+  height: 4px;
+  background: #141821;
+}
+
+.dot-bookend--left::after {
+  left: 0;
+  border-radius: 0 2px 0 0;
+}
+
+.dot-bookend--right::after {
+  right: 0;
+  border-radius: 2px 0 0 0;
+}
+
 .dot-shelf {
   display: flex;
   align-items: flex-end;
   justify-content: center;
   gap: clamp(5px, 0.55vw, 9px);
-  width: 100%;
-  max-width: 1080px;
-  padding: 1.5rem 0.5rem 0;
+  width: auto;
+  max-width: 100%;
+  padding: 1.5rem 0.25rem 0;
   perspective: 1800px;
 }
 
@@ -614,7 +706,7 @@ body {
 
 .dot-book {
   position: relative;
-  width: var(--spine-w, 54px);
+  width: calc(var(--spine-w, 54px) * 1.24);
   height: calc(var(--shelf-h) * var(--book-h-scale, 1));
   padding: 0;
   border: 0;
@@ -843,80 +935,47 @@ body {
   opacity: 0.62;
 }
 
-/* Subtle darkroom shelf baseline drawing outward from center */
+/* Solid beveled library shelf plank drawing outward from center + catalog index plaque */
 .dot-shelf__plinth {
-  width: min(100%, 1080px);
-  height: 1px;
-  background: linear-gradient(90deg, transparent 0%, rgba(243, 245, 248, 0.34) 18%, rgba(243, 245, 248, 0.34) 82%, transparent 100%);
-  box-shadow: 0 12px 38px rgba(255, 255, 255, 0.08);
+  position: relative;
+  z-index: 5;
+  width: calc(100% + clamp(1.5rem, 4.8vw, 4rem) + 20px);
+  height: 22px;
+  margin-top: -1px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  border-radius: 2px;
+  border-top: 1px solid rgba(255, 255, 255, 0.24);
+  border-bottom: 1px solid rgba(0, 0, 0, 0.72);
+  background:
+    linear-gradient(180deg, #272b34 0%, #171a22 38%, #0d0f15 100%);
+  box-shadow:
+    inset 0 1px 0 rgba(255, 255, 255, 0.14),
+    0 18px 38px -6px rgba(0, 0, 0, 0.85);
   transform: scaleX(var(--plinth-p, 1));
   transform-origin: center center;
   will-change: transform;
 }
 
-/* Caption + arrows under shelf */
-.dot-shelf__caption {
-  margin-top: clamp(1.1rem, 2.4vh, 1.65rem);
-  display: flex;
-  flex-direction: column;
-  align-items: center;
-  gap: 0.4rem;
-  text-align: center;
-  opacity: var(--caption-p, 1);
-  transform: translate3d(0, calc((1 - var(--caption-p, 1)) * 18px), 0);
-  will-change: opacity, transform;
-}
-
-.dot-shelf__active-title {
-  font-family: 'Archivo', var(--font-sans);
-  font-size: clamp(1.05rem, 1.5vw, 1.32rem);
-  font-weight: 800;
-  letter-spacing: 0.04em;
-  color: #ffffff;
-}
-
-.dot-shelf__nav-row {
-  display: inline-flex;
-  align-items: center;
-  gap: clamp(0.9rem, 2.2vw, 1.8rem);
-}
-
-.dot-shelf__active-meta {
-  display: flex;
-  flex-direction: column;
-  align-items: center;
-  gap: 0.16rem;
-  font-size: clamp(0.78rem, 0.96vw, 0.88rem);
-  color: rgba(226, 232, 242, 0.72);
-}
-
-.dot-shelf__active-year {
-  font-size: 0.68rem;
+.dot-shelf__plaque {
+  padding: 0.1rem 0.7rem;
+  border-radius: 2px;
+  border: 1px solid rgba(235, 226, 200, 0.28);
+  background: linear-gradient(180deg, rgba(44, 48, 56, 0.9), rgba(22, 24, 30, 0.96));
+  font-size: 0.5rem;
   font-weight: 700;
-  letter-spacing: 0.22em;
-  color: rgba(196, 206, 224, 0.56);
+  letter-spacing: 0.26em;
+  text-transform: uppercase;
+  color: rgba(238, 232, 214, 0.78);
 }
 
-.dot-shelf__arrow {
-  width: 34px;
-  height: 34px;
-  border-radius: 50%;
-  border: 1px solid rgba(243, 245, 248, 0.22);
-  background: rgba(12, 16, 24, 0.68);
-  color: #f3f5f8;
-  font-size: 0.9rem;
-  display: grid;
-  place-items: center;
-  cursor: pointer;
-  transition: background 0.2s ease, color 0.2s ease, border-color 0.2s ease;
-}
-
-.dot-shelf__arrow:hover,
-.dot-shelf__arrow:focus-visible {
-  background: #f3f5f8;
-  color: #05070a;
-  border-color: #f3f5f8;
-  outline: none;
+.dot-shelf__under-shadow {
+  width: calc(100% + 16px);
+  height: 16px;
+  pointer-events: none;
+  background: radial-gradient(52% 100% at 50% 0%, rgba(0, 0, 0, 0.72) 0%, transparent 100%);
+  opacity: var(--plinth-p, 1);
 }
 
 /* =========================================================
@@ -1649,6 +1708,24 @@ body {
     overflow-y: auto;
   }
 
+  .dot-library__bay {
+    border-left-width: 5px;
+    border-right-width: 5px;
+    padding-inline: 0.4rem;
+  }
+
+  .dot-bookend {
+    display: none;
+  }
+
+  .dot-book:not(.dot-book--pulled) {
+    width: var(--spine-w, 54px);
+  }
+
+  .dot-shelf__plinth {
+    width: calc(100% + 0.8rem + 10px);
+  }
+
   .dot-shelf {
     justify-content: flex-start;
     overflow-x: auto;
@@ -1906,7 +1983,6 @@ body,
 }
 
 :root[data-daylight] .dot-replay-btn,
-:root[data-daylight] .dot-shelf__arrow,
 :root[data-daylight] .dot-spread__close {
   border-color: rgba(17, 21, 29, 0.28);
   background: rgba(255, 253, 248, 0.85);
@@ -1915,8 +1991,6 @@ body,
 
 :root[data-daylight] .dot-replay-btn:hover,
 :root[data-daylight] .dot-replay-btn:focus-visible,
-:root[data-daylight] .dot-shelf__arrow:hover,
-:root[data-daylight] .dot-shelf__arrow:focus-visible,
 :root[data-daylight] .dot-spread__close:hover,
 :root[data-daylight] .dot-spread__close:focus-visible {
   background: #11151d;
@@ -1925,8 +1999,6 @@ body,
 }
 
 :root[data-daylight] .dot-scroll-cue,
-:root[data-daylight] .dot-shelf__active-meta,
-:root[data-daylight] .dot-shelf__active-year,
 :root[data-daylight] .dot-projects__counter,
 :root[data-daylight] .dot-spread__pages-label,
 :root[data-daylight] .dot-spread__nav-btn,
@@ -1934,7 +2006,6 @@ body,
   color: rgba(17, 21, 29, 0.72);
 }
 
-:root[data-daylight] .dot-shelf__active-title,
 :root[data-daylight] .dot-spread__nav-btn:hover,
 :root[data-daylight] .dot-spread__nav-btn:focus-visible,
 :root[data-daylight] .dot-projects__top-btn:hover,
@@ -1942,9 +2013,45 @@ body,
   color: #11151d;
 }
 
+:root[data-daylight] .dot-library__lamp-bar {
+  background: linear-gradient(180deg, #3c4352 0%, #1b202b 100%);
+  box-shadow: 0 6px 18px rgba(17, 21, 29, 0.16);
+}
+
+:root[data-daylight] .dot-library__bay {
+  border-top-color: rgba(17, 21, 29, 0.2);
+  border-left-color: #d6d0c3;
+  border-right-color: #d6d0c3;
+  background:
+    radial-gradient(64% 92% at 50% 0%, rgba(255, 255, 255, 0.65) 0%, rgba(235, 229, 216, 0.45) 55%, rgba(226, 220, 206, 0.72) 100%);
+  box-shadow:
+    inset 0 22px 40px -22px rgba(17, 21, 29, 0.22),
+    inset 18px 0 28px -22px rgba(17, 21, 29, 0.26),
+    inset -18px 0 28px -22px rgba(17, 21, 29, 0.26);
+}
+
+:root[data-daylight] .dot-bookend {
+  background: linear-gradient(90deg, #2d3340 0%, #171b24 60%, #0d1016 100%);
+  box-shadow: 0 10px 20px rgba(17, 21, 29, 0.22);
+}
+
 :root[data-daylight] .dot-shelf__plinth {
-  background: linear-gradient(90deg, transparent 0%, rgba(17, 21, 29, 0.36) 18%, rgba(17, 21, 29, 0.36) 82%, transparent 100%);
-  box-shadow: 0 12px 32px rgba(17, 21, 29, 0.14);
+  border-top-color: rgba(255, 255, 255, 0.75);
+  border-bottom-color: rgba(17, 21, 29, 0.28);
+  background: linear-gradient(180deg, #dfd9cc 0%, #cfc8b8 50%, #bcb4a2 100%);
+  box-shadow:
+    inset 0 1px 0 rgba(255, 255, 255, 0.65),
+    0 16px 32px -8px rgba(17, 21, 29, 0.24);
+}
+
+:root[data-daylight] .dot-shelf__plaque {
+  border-color: rgba(17, 21, 29, 0.28);
+  background: linear-gradient(180deg, #222732, #141820);
+  color: #f1eee6;
+}
+
+:root[data-daylight] .dot-shelf__under-shadow {
+  background: radial-gradient(52% 100% at 50% 0%, rgba(17, 21, 29, 0.22) 0%, transparent 100%);
 }
 
 :root[data-daylight] .dot-book {
