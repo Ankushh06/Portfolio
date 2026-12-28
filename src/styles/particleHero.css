@@ -936,7 +936,7 @@ body {
 .dot-spread__close {
   position: absolute;
   top: 0;
-  right: 0;
+  right: clamp(2.8rem, 4.5vw, 4rem);
   z-index: 20;
   padding: 0.44rem 1.05rem;
   border: 1px solid rgba(243, 245, 248, 0.28);
@@ -1745,8 +1745,259 @@ body {
   .dot-wordmark-wrap,
   .dot-subrow,
   .dot-glyph,
-  .dot-glyph-slot {
+  .dot-glyph-slot,
+  .dot-chain {
     animation: none !important;
     transition: none !important;
+  }
+}
+
+/* =========================================================
+   INTERACTIVE PULL-CHAIN (DROPS IN AT PROJECTS -> STAYS DOWN)
+   ========================================================= */
+.dot-chain {
+  position: fixed;
+  top: 0;
+  right: clamp(0.15rem, 0.9vw, 0.9rem);
+  z-index: 32;
+  pointer-events: none;
+  opacity: 0;
+  transform: translate3d(0, -102%, 0);
+  transition: transform 0.72s cubic-bezier(0.22, 1, 0.36, 1), opacity 0.35s ease;
+}
+
+.dot-chain--visible {
+  opacity: 1;
+  transform: translate3d(0, 0, 0);
+}
+
+.dot-chain__svg {
+  display: block;
+  overflow: visible;
+  pointer-events: none;
+}
+
+.dot-chain__cord {
+  stroke: rgba(215, 224, 240, 0.56);
+  transition: stroke 0.45s ease;
+}
+
+.dot-chain__bead {
+  fill: #d4dce9;
+  transition: fill 0.45s ease;
+}
+
+.dot-chain__knob-group {
+  pointer-events: auto;
+  cursor: grab;
+  outline: none;
+}
+
+.dot-chain__knob-group:active {
+  cursor: grabbing;
+}
+
+.dot-chain__knob-group:focus-visible .dot-chain__knob {
+  stroke: #ffffff;
+  stroke-width: 1.6;
+}
+
+.dot-chain__collar,
+.dot-chain__knob {
+  fill: #e8edf5;
+  transition: fill 0.45s ease;
+}
+
+.dot-chain__glint {
+  fill: #ffffff;
+  opacity: 0.7;
+  pointer-events: none;
+}
+
+.dot-chain--daylight .dot-chain__cord {
+  stroke: rgba(28, 32, 42, 0.62);
+}
+
+.dot-chain--daylight .dot-chain__bead,
+.dot-chain--daylight .dot-chain__collar,
+.dot-chain--daylight .dot-chain__knob {
+  fill: #1b202b;
+}
+
+.dot-chain--daylight .dot-chain__glint {
+  fill: rgba(255, 255, 255, 0.36);
+}
+
+.dot-chain--daylight .dot-chain__knob-group:focus-visible .dot-chain__knob {
+  stroke: #11151d;
+}
+
+/* =========================================================
+   ARCHIVAL DAYLIGHT THEME (ACTIVATED BY PULL-CHAIN)
+   ========================================================= */
+html,
+body,
+.dot-sticky-stage,
+.dot-hero,
+.dot-hero__spotlight,
+.dot-projects--static {
+  transition: background-color 0.55s cubic-bezier(0.22, 1, 0.36, 1), color 0.45s ease;
+}
+
+:root[data-daylight] body,
+:root[data-daylight] .dot-sticky-stage,
+:root[data-daylight] .dot-hero,
+:root[data-daylight] .dot-projects--static {
+  background: #f1eee6;
+  color: #11151d;
+}
+
+:root[data-daylight] .dot-hero__spotlight {
+  background: radial-gradient(56% 62% at 50% 48%,
+      rgba(255, 255, 255, 0.72) 0%,
+      rgba(232, 226, 214, 0.6) 48%,
+      rgba(241, 238, 230, 0.96) 100%);
+}
+
+:root[data-daylight] .dot-portrait-canvas {
+  filter: invert(0.92) contrast(1.08);
+}
+
+:root[data-daylight] .dot-brand,
+:root[data-daylight] .dot-nav__link:hover,
+:root[data-daylight] .dot-nav__link:focus-visible,
+:root[data-daylight] .dot-nav__link--active {
+  color: #11151d;
+}
+
+:root[data-daylight] .dot-nav__link {
+  color: rgba(17, 21, 29, 0.62);
+}
+
+:root[data-daylight] .dot-nav__link--active {
+  border-bottom-color: #11151d;
+}
+
+:root[data-daylight] .dot-menu-toggle {
+  border-color: rgba(17, 21, 29, 0.28);
+  background: rgba(241, 238, 230, 0.9);
+  color: #11151d;
+}
+
+:root[data-daylight] .dot-glyph,
+:root[data-daylight] .dot-wordmark--final {
+  background: linear-gradient(180deg,
+      #0a0d12 0%,
+      #1b212c 42%,
+      #4a5363 82%,
+      #6a7485 100%);
+  -webkit-background-clip: text;
+  background-clip: text;
+  color: transparent;
+}
+
+:root[data-daylight] .dot-wordmark {
+  filter: drop-shadow(0 10px 24px rgba(17, 21, 29, 0.16));
+}
+
+:root[data-daylight] .dot-role strong,
+:root[data-daylight] .dot-role em {
+  color: #11151d;
+}
+
+:root[data-daylight] .dot-replay-btn,
+:root[data-daylight] .dot-shelf__arrow,
+:root[data-daylight] .dot-spread__close {
+  border-color: rgba(17, 21, 29, 0.28);
+  background: rgba(255, 253, 248, 0.85);
+  color: #11151d;
+}
+
+:root[data-daylight] .dot-replay-btn:hover,
+:root[data-daylight] .dot-replay-btn:focus-visible,
+:root[data-daylight] .dot-shelf__arrow:hover,
+:root[data-daylight] .dot-shelf__arrow:focus-visible,
+:root[data-daylight] .dot-spread__close:hover,
+:root[data-daylight] .dot-spread__close:focus-visible {
+  background: #11151d;
+  color: #f1eee6;
+  border-color: #11151d;
+}
+
+:root[data-daylight] .dot-scroll-cue,
+:root[data-daylight] .dot-shelf__active-meta,
+:root[data-daylight] .dot-shelf__active-year,
+:root[data-daylight] .dot-projects__counter,
+:root[data-daylight] .dot-spread__pages-label,
+:root[data-daylight] .dot-spread__nav-btn,
+:root[data-daylight] .dot-projects__top-btn {
+  color: rgba(17, 21, 29, 0.72);
+}
+
+:root[data-daylight] .dot-shelf__active-title,
+:root[data-daylight] .dot-spread__nav-btn:hover,
+:root[data-daylight] .dot-spread__nav-btn:focus-visible,
+:root[data-daylight] .dot-projects__top-btn:hover,
+:root[data-daylight] .dot-projects__top-btn:focus-visible {
+  color: #11151d;
+}
+
+:root[data-daylight] .dot-shelf__plinth {
+  background: linear-gradient(90deg, transparent 0%, rgba(17, 21, 29, 0.36) 18%, rgba(17, 21, 29, 0.36) 82%, transparent 100%);
+  box-shadow: 0 12px 32px rgba(17, 21, 29, 0.14);
+}
+
+:root[data-daylight] .dot-book {
+  box-shadow:
+    inset -2px 0 6px rgba(0, 0, 0, 0.24),
+    inset 1px 0 2px rgba(255, 255, 255, 0.3),
+    0 14px 26px rgba(17, 21, 29, 0.22);
+}
+
+:root[data-daylight] .dot-book--pulled {
+  box-shadow:
+    0 26px 52px rgba(17, 21, 29, 0.34),
+    0 0 0 1px rgba(17, 21, 29, 0.18);
+}
+
+:root[data-daylight] .dot-open-book {
+  box-shadow:
+    -6px 0 0 -1px rgba(17, 21, 29, 0.14),
+    6px 0 0 -1px rgba(17, 21, 29, 0.14),
+    0 28px 60px rgba(17, 21, 29, 0.28);
+}
+
+:root[data-daylight] .dot-projects--static {
+  border-top-color: rgba(17, 21, 29, 0.14);
+}
+
+:root[data-daylight] .dot-projects__cta-rb,
+:root[data-daylight] .dot-contact-pill--rb {
+  background: #11151d;
+  color: #f1eee6;
+}
+
+:root[data-daylight] .dot-projects__cta-rb:hover,
+:root[data-daylight] .dot-projects__cta-rb:focus-visible,
+:root[data-daylight] .dot-contact-pill--rb:hover,
+:root[data-daylight] .dot-contact-pill--rb:focus-visible {
+  background: #252c3b;
+  color: #ffffff;
+}
+
+:root[data-daylight] .dot-nav__links--open {
+  background: rgba(241, 238, 230, 0.96);
+  border-color: rgba(17, 21, 29, 0.18);
+}
+
+@media (max-width: 720px) {
+  .dot-chain {
+    right: -14px;
+    transform: translate3d(0, -102%, 0) scale(0.86);
+    transform-origin: top center;
+  }
+
+  .dot-chain--visible {
+    transform: translate3d(0, 0, 0) scale(0.86);
   }
 }

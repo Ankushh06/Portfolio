@@ -114,6 +114,15 @@ describe('App monochrome dot-portrait hero (page 1)', () => {
         expect.stringMatching(/^mailto:/)
       );
       expect(screen.getByRole('button', { name: /Back to Top/i })).toBeInTheDocument();
+
+      // Pull-chain toggles daylight theme cleanly via keyboard
+      const chain = screen.getByRole('switch', { name: /turn on daylight mode/i });
+      expect(chain).toHaveAttribute('aria-checked', 'false');
+      fireEvent.keyDown(chain, { key: 'Enter' });
+      expect(document.documentElement).toHaveAttribute('data-daylight');
+      expect(chain).toHaveAttribute('aria-checked', 'true');
+      fireEvent.keyDown(chain, { key: ' ' });
+      expect(document.documentElement).not.toHaveAttribute('data-daylight');
     } finally {
       window.matchMedia = origMatchMedia;
     }

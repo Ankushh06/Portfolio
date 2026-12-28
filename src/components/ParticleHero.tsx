@@ -3,6 +3,7 @@ import { HERO_CONFIG } from '../config/heroConfig';
 import { PROJECTS_CONFIG } from '../config/projectsConfig';
 import { ProjectsSection } from './ProjectsSection';
 import { ParticlePortraitCanvas } from './ParticlePortraitCanvas';
+import { PullChain } from './PullChain';
 import ShinyText from './reactbits/ShinyText';
 import Magnet from './reactbits/Magnet';
 import StarBorder from './reactbits/StarBorder';
@@ -50,6 +51,14 @@ export function ParticleHero({ reducedMotion }: ParticleHeroProps) {
   const [menuOpen, setMenuOpen] = useState(false);
   const [activeSection, setActiveSection] = useState<'home' | 'projects'>('home');
   const [shelfReady, setShelfReady] = useState(reducedMotion);
+  const [daylight, setDaylight] = useState(false);
+
+  useEffect(() => {
+    document.documentElement.toggleAttribute('data-daylight', daylight);
+    return () => {
+      document.documentElement.removeAttribute('data-daylight');
+    };
+  }, [daylight]);
 
   const trackRef = useRef<HTMLDivElement>(null);
   const scrollProgressRef = useRef(0);
@@ -441,8 +450,8 @@ export function ParticleHero({ reducedMotion }: ParticleHeroProps) {
           <div className={`dot-subrow ${isSettled ? 'dot-subrow--visible' : ''}`}>
             <p className="dot-role">
               <ShinyText
-                color="#dbe2ee"
-                shineColor="#ffffff"
+                color={daylight ? '#11151d' : '#dbe2ee'}
+                shineColor={daylight ? '#6a7485' : '#ffffff'}
                 speed={4.2}
                 delay={1.4}
                 shineWidth={34}
@@ -545,6 +554,12 @@ export function ParticleHero({ reducedMotion }: ParticleHeroProps) {
     return (
       <>
         {navHeader}
+        <PullChain
+          visible
+          daylight={daylight}
+          reducedMotion
+          onToggle={() => setDaylight((prev) => !prev)}
+        />
         <main>
           {stageContent}
           <ProjectsSection onBackToTop={() => scrollToSection('home')} reducedMotion shelfReady />
@@ -556,6 +571,12 @@ export function ParticleHero({ reducedMotion }: ParticleHeroProps) {
   return (
     <>
       {navHeader}
+      <PullChain
+        visible={activeSection === 'projects'}
+        daylight={daylight}
+        reducedMotion={false}
+        onToggle={() => setDaylight((prev) => !prev)}
+      />
       <main ref={trackRef} className="dot-scroll-track">
         <div className="dot-sticky-stage">{stageContent}</div>
       </main>
