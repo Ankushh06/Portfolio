@@ -73,18 +73,15 @@ describe('App monochrome dot-portrait hero (page 1)', () => {
       expect(container.querySelector('.dot-projects--static')).toBeInTheDocument();
       expect(screen.getByRole('heading', { level: 2, name: 'PROJECTS' })).toBeInTheDocument();
       expect(container.querySelectorAll('.dot-book')).toHaveLength(8);
-      // All books stay closed on the shelf until hovered or focused; plaque shows archive default
+      // All books stay closed on the shelf until hovered or focused
       expect(container.querySelector('.dot-book--pulled')).not.toBeInTheDocument();
-      expect(container.querySelector('.dot-shelf__plaque')).toHaveTextContent(/Vol\. I — VIII/i);
 
-      // Hovering pulls a book open and updates the engraved shelf plaque, leaving resets both
+      // Hovering pulls a book open, leaving the row closes it again
       const atlasBtn = screen.getByRole('button', { name: /ATLAS —/i });
       fireEvent.mouseEnter(atlasBtn);
       expect(atlasBtn).toHaveClass('dot-book--pulled');
-      expect(container.querySelector('.dot-shelf__plaque')).toHaveTextContent(/ATLAS · 2025/i);
       fireEvent.mouseLeave(container.querySelector('.dot-shelf')!);
       expect(container.querySelector('.dot-book--pulled')).not.toBeInTheDocument();
-      expect(container.querySelector('.dot-shelf__plaque')).toHaveTextContent(/Vol\. I — VIII/i);
 
       // Clicking a book flips open the hardcover book spread with preview photo
       fireEvent.click(screen.getByRole('button', { name: /NOCTURNE —/i }));
@@ -105,12 +102,6 @@ describe('App monochrome dot-portrait hero (page 1)', () => {
       // Escape closes the spread back to the shelf
       fireEvent.keyDown(window, { key: 'Escape' });
       expect(screen.queryByRole('dialog')).not.toBeInTheDocument();
-
-      expect(screen.getByRole('link', { name: /Let's Talk/i })).toHaveAttribute(
-        'href',
-        expect.stringMatching(/^mailto:/)
-      );
-      expect(screen.getByRole('button', { name: /Back to Top/i })).toBeInTheDocument();
 
       // Pull-chain toggles daylight theme cleanly via keyboard
       const chain = screen.getByRole('switch', { name: /turn on daylight mode/i });

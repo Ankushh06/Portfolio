@@ -504,38 +504,6 @@ export function ParticleHero({ reducedMotion }: ParticleHeroProps) {
           </div>
         </div>
 
-        {/* Scroll-linked wordmark layer taking over seamlessly once scrolling begins: PORTFOLIO -> PROJECTS */}
-        {!reducedMotion && isSettled ? (
-          <div ref={morphWordRef} className="dot-wordmark dot-morph-wordmark" aria-hidden="true">
-            {MORPH_SLOTS.map((slot, idx) => (
-              <span
-                key={`scroll-morph-${idx}`}
-                ref={(el) => {
-                  morphSlotRefs.current[idx] = el;
-                }}
-                className="dot-glyph-slot"
-              >
-                <span
-                  ref={(el) => {
-                    morphSizerRefs.current[idx] = el;
-                  }}
-                  className="dot-glyph-sizer"
-                >
-                  {slot.from}
-                </span>
-                <span
-                  ref={(el) => {
-                    morphFaceRefs.current[idx] = el;
-                  }}
-                  className="dot-glyph dot-glyph-face"
-                >
-                  {slot.from}
-                </span>
-              </span>
-            ))}
-          </div>
-        ) : null}
-
         {!reducedMotion && isSettled ? (
           <p className="dot-scroll-cue" aria-hidden="true">
             Scroll to explore ↓
@@ -543,9 +511,40 @@ export function ParticleHero({ reducedMotion }: ParticleHeroProps) {
         ) : null}
       </div>
 
+      {/* Scroll-linked wordmark layer sits outside .dot-stage so it stays above the Projects wall */}
+      {!reducedMotion && isSettled ? (
+        <div ref={morphWordRef} className="dot-wordmark dot-morph-wordmark" aria-hidden="true">
+          {MORPH_SLOTS.map((slot, idx) => (
+            <span
+              key={`scroll-morph-${idx}`}
+              ref={(el) => {
+                morphSlotRefs.current[idx] = el;
+              }}
+              className="dot-glyph-slot"
+            >
+              <span
+                ref={(el) => {
+                  morphSizerRefs.current[idx] = el;
+                }}
+                className="dot-glyph-sizer"
+              >
+                {slot.from}
+              </span>
+              <span
+                ref={(el) => {
+                  morphFaceRefs.current[idx] = el;
+                }}
+                className="dot-glyph dot-glyph-face"
+              >
+                {slot.from}
+              </span>
+            </span>
+          ))}
+        </div>
+      ) : null}
+
       {!reducedMotion ? (
         <ProjectsSection
-          onBackToTop={() => scrollToSection('home')}
           reducedMotion={false}
           shelfReady={shelfReady}
         />
@@ -565,7 +564,7 @@ export function ParticleHero({ reducedMotion }: ParticleHeroProps) {
         />
         <main>
           {stageContent}
-          <ProjectsSection onBackToTop={() => scrollToSection('home')} reducedMotion shelfReady />
+          <ProjectsSection reducedMotion shelfReady />
         </main>
       </>
     );

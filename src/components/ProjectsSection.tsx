@@ -8,11 +8,8 @@ import {
   type PointerEvent as ReactPointerEvent,
 } from 'react';
 import { PROJECTS_CONFIG, type ProjectBook } from '../config/projectsConfig';
-import Magnet from './reactbits/Magnet';
-import StarBorder from './reactbits/StarBorder';
 
 interface ProjectsSectionProps {
-  onBackToTop: () => void;
   reducedMotion: boolean;
   shelfReady?: boolean;
 }
@@ -192,8 +189,80 @@ function EditionRightPage({ book }: { book: ProjectBook }) {
   );
 }
 
+function ShelfBookSlot({
+  book,
+  idx,
+  isActive,
+  isLeft,
+  isRight,
+  openIdx,
+  openOpen,
+  onRegister,
+  onActivate,
+  onKeyDown,
+  onOpen,
+}: {
+  book: ProjectBook;
+  idx: number;
+  isActive: boolean;
+  isLeft: boolean;
+  isRight: boolean;
+  openIdx: number | null;
+  openOpen: boolean;
+  onRegister: (idx: number, el: HTMLButtonElement | null) => void;
+  onActivate: (idx: number) => void;
+  onKeyDown: (e: KeyboardEvent<HTMLButtonElement>, idx: number) => void;
+  onOpen: (idx: number) => void;
+}) {
+  const liveState = isActive ? 'is-active' : isLeft ? 'is-left' : isRight ? 'is-right' : '';
+  const rank = Math.max(0, CENTER_STAGGER.indexOf(idx));
+  const slotStyle = {
+    '--b-start': (rank * 0.08).toFixed(2),
+    '--b-fan-x': `${((idx - 3.5) * 28).toFixed(0)}px`,
+    '--b-tilt-y': `${((idx - 3.5) * -14).toFixed(1)}deg`,
+    '--b-lean': `${((idx - 3.5) * 2.4).toFixed(1)}deg`,
+  } as CSSProperties;
+  const style = {
+    '--spine-bg': book.spineBg,
+    '--cover-bg': book.coverBg,
+    '--spine-w': `${book.spineWidth}px`,
+    '--book-h-scale': book.heightScale,
+  } as CSSProperties;
+
+  const isTilt = idx === PROJECTS_CONFIG.items.length - 1;
+  return (
+    <div style={slotStyle} className={`dot-book-slot ${isTilt ? 'dot-book-slot--tilt' : ''} ${liveState}`}>
+      <button
+        ref={(el) => onRegister(idx, el)}
+        type="button"
+        style={style}
+        className={`dot-book dot-book--${book.tone} ${isTilt ? 'dot-book--tilt' : ''} ${isActive ? 'dot-book--pulled' : ''}`}
+        aria-label={`${book.title} — ${book.tagline}. Press Enter to open project details.`}
+        aria-expanded={openIdx === idx}
+        tabIndex={openOpen ? -1 : 0}
+        onMouseEnter={() => onActivate(idx)}
+        onFocus={() => onActivate(idx)}
+        onKeyDown={(e) => onKeyDown(e, idx)}
+        onClick={() => onOpen(idx)}
+      >
+        <span className="dot-book__spine" aria-hidden="true">
+          <span className="dot-book__spine-band dot-book__spine-band--top" />
+          <span className="dot-book__spine-num">{book.index}</span>
+          <span className="dot-book__spine-title">{book.title}</span>
+          <span className="dot-book__spine-year">&apos;{book.year.slice(-2)}</span>
+          <span className="dot-book__spine-band dot-book__spine-band--bot" />
+        </span>
+
+        <span className="dot-book__front" aria-hidden="true">
+          <BookCoverArt book={book} size="shelf" />
+          <span className="dot-book__open-chip">Open</span>
+        </span>
+      </button>
+    </div>
+  );
+}
+
 export function ProjectsSection({
-  onBackToTop,
   reducedMotion,
   shelfReady = true,
 }: ProjectsSectionProps) {
@@ -223,7 +292,6 @@ export function ProjectsSection({
     moved: false,
   });
 
-  const activeBook = activeIdx !== null ? books[activeIdx] : null;
   const openBook = openIdx !== null ? books[openIdx] : null;
 
   const commitFlipVars = useCallback((v: number, vel = 0) => {
@@ -517,6 +585,101 @@ export function ProjectsSection({
       className={`dot-projects ${reducedMotion ? 'dot-projects--static' : ''} ${shelfReady ? 'dot-projects--ready' : ''} ${openBook ? 'dot-projects--open' : ''}`}
       aria-labelledby="projects-heading"
     >
+      {/* Quiet monochrome gallery-wall prints adding room depth behind the shelf */}
+      <div className="dot-wall-art" aria-hidden="true">
+        <div className="dot-wall-frame dot-wall-frame--tall">
+          <div className="dot-wall-frame__mat">
+            <svg viewBox="0 0 80 104" fill="none">
+              <path d="M 14 90 L 14 48 A 26 26 0 0 1 66 48 L 66 90 Z" className="wall-art-ink" />
+              <circle cx="52" cy="24" r="7" className="wall-art-accent" />
+              <line x1="14" y1="68" x2="66" y2="68" className="wall-art-line" strokeWidth="1.2" />
+            </svg>
+          </div>
+        </div>
+        <div className="dot-wall-frame dot-wall-frame--sq">
+          <div className="dot-wall-frame__mat">
+            <svg viewBox="0 0 72 72" fill="none">
+              <circle cx="36" cy="36" r="21" className="wall-art-line" strokeWidth="1.4" />
+              <path d="M 14 48 Q 36 28 58 48" className="wall-art-ink" />
+              <line x1="12" y1="48" x2="60" y2="48" className="wall-art-line" strokeWidth="1.2" />
+            </svg>
+          </div>
+        </div>
+      </div>
+
+      {/* Floor lamp rising from off-screen right: only left half & upper section visible */}
+      <div className="dot-floor-lamp" aria-hidden="true">
+        <span className="dot-floor-lamp__glow" />
+        <span className="dot-floor-lamp__spill" />
+        <div className="dot-floor-lamp__head">
+          <svg
+            className="dot-floor-lamp__svg"
+            width="240"
+            height="196"
+            viewBox="0 0 240 196"
+            fill="none"
+          >
+            <defs>
+              <radialGradient id="flamp-linen" cx="50%" cy="68%" r="64%">
+                <stop offset="0%" className="flamp-core-stop" />
+                <stop offset="48%" className="flamp-mid-stop" />
+                <stop offset="86%" className="flamp-edge-stop" />
+                <stop offset="100%" className="flamp-wing-stop" />
+              </radialGradient>
+              <linearGradient id="flamp-edge-shade" x1="0" y1="0" x2="1" y2="0">
+                <stop offset="0%" stopColor="#1e140a" stopOpacity="0.24" />
+                <stop offset="18%" stopColor="#1e140a" stopOpacity="0" />
+                <stop offset="82%" stopColor="#1e140a" stopOpacity="0" />
+                <stop offset="100%" stopColor="#1e140a" stopOpacity="0.26" />
+              </linearGradient>
+              <radialGradient id="flamp-under" cx="50%" cy="46%" r="54%">
+                <stop offset="0%" className="flamp-under-hot" />
+                <stop offset="68%" className="flamp-under-mid" />
+                <stop offset="100%" className="flamp-under-rim" />
+              </radialGradient>
+              <linearGradient id="flamp-socket" x1="0" y1="0" x2="1" y2="0">
+                <stop offset="0%" stopColor="#08080a" />
+                <stop offset="35%" stopColor="#2f3035" />
+                <stop offset="72%" stopColor="#16171a" />
+                <stop offset="100%" stopColor="#060607" />
+              </linearGradient>
+              <pattern id="flamp-weave" width="4" height="4" patternUnits="userSpaceOnUse">
+                <line x1="0" y1="1" x2="4" y2="1" stroke="#3a2a16" strokeOpacity="0.06" strokeWidth="0.7" />
+                <line x1="2" y1="0" x2="2" y2="4" stroke="#ffffff" strokeOpacity="0.06" strokeWidth="0.6" />
+              </pattern>
+              <clipPath id="flamp-shade-clip">
+                <path d="M 32 16 A 88 9 0 0 1 208 16 L 222 158 A 102 12 0 0 1 18 158 Z" />
+              </clipPath>
+            </defs>
+
+            {/* Tapered oatmeal linen drum shade */}
+            <g className="dot-floor-lamp__shade-group">
+              <path
+                d="M 32 16 A 88 9 0 0 1 208 16 L 222 158 A 102 12 0 0 1 18 158 Z"
+                fill="url(#flamp-linen)"
+              />
+              <g clipPath="url(#flamp-shade-clip)">
+                <rect x="14" y="6" width="212" height="166" fill="url(#flamp-weave)" />
+                <rect x="14" y="6" width="212" height="166" fill="url(#flamp-edge-shade)" />
+              </g>
+
+              {/* Glowing underside opening */}
+              <ellipse cx="120" cy="158" rx="102" ry="12" fill="url(#flamp-under)" />
+
+              {/* Crisp dark rolled wire rims */}
+              <path d="M 32 16 A 88 9 0 0 1 208 16" className="dot-floor-lamp__wire" strokeWidth="2.4" />
+              <ellipse cx="120" cy="158" rx="102" ry="12" className="dot-floor-lamp__wire" strokeWidth="2.2" />
+            </g>
+
+            {/* Matte-black socket collar & coupling joining shade into the pole */}
+            <rect x="109" y="156" width="22" height="16" rx="2.5" fill="url(#flamp-socket)" />
+            <ellipse cx="120" cy="172" rx="11" ry="2.6" fill="#0f1012" />
+            <rect x="115" y="170" width="10" height="26" fill="url(#flamp-socket)" />
+          </svg>
+        </div>
+        <span className="dot-floor-lamp__pole" />
+      </div>
+
       <div className="dot-projects__inner">
         <h2
           id="projects-heading"
@@ -526,94 +689,69 @@ export function ProjectsSection({
         </h2>
 
         <div className="dot-shelf-stage" aria-hidden={openBook ? true : undefined}>
-          <div className="dot-library">
-            {/* Subtle overhead library reading-lamp rail & soft light cone */}
-            <div className="dot-library__lamp" aria-hidden="true">
-              <span className="dot-library__lamp-bar" />
+          <div
+            className="dot-shelf"
+            role="group"
+            aria-label="Project bookshelf — hover to pull a book, click to open"
+            onMouseLeave={() => setActiveIdx(null)}
+            onBlur={(e) => {
+              if (!e.currentTarget.contains(e.relatedTarget as Node | null)) {
+                setActiveIdx(null);
+              }
+            }}
+          >
+            <div className="dot-shelf-books">
+              {books.map((book, idx) => {
+                const hasActive = shelfReady && activeIdx !== null;
+                return (
+                  <ShelfBookSlot
+                    key={book.id}
+                    book={book}
+                    idx={idx}
+                    isActive={hasActive && idx === activeIdx}
+                    isLeft={hasActive && idx < activeIdx}
+                    isRight={hasActive && idx > activeIdx}
+                    openIdx={openIdx}
+                    openOpen={Boolean(openBook)}
+                    onRegister={(i, el) => {
+                      bookBtnRefs.current[i] = el;
+                    }}
+                    onActivate={setActiveIdx}
+                    onKeyDown={onBookKeyDown}
+                    onOpen={handleOpen}
+                  />
+                );
+              })}
             </div>
 
-            <div className="dot-library__bay">
-              <div className="dot-library__row">
-                <span className="dot-bookend dot-bookend--left" aria-hidden="true" />
-                <div
-                  className="dot-shelf"
-                  role="list"
-                  aria-label="Project bookshelf — hover to pull a book, click to open"
-                  onMouseLeave={() => setActiveIdx(null)}
-                  onBlur={(e) => {
-                    if (!e.currentTarget.contains(e.relatedTarget as Node | null)) {
-                      setActiveIdx(null);
-                    }
-                  }}
-                >
-            {books.map((book, idx) => {
-              const hasActive = shelfReady && activeIdx !== null;
-              const isActive = hasActive && idx === activeIdx;
-              const isLeft = hasActive && idx < activeIdx;
-              const isRight = hasActive && idx > activeIdx;
-              const liveState = isActive ? 'is-active' : isLeft ? 'is-left' : isRight ? 'is-right' : '';
-              const rank = Math.max(0, CENTER_STAGGER.indexOf(idx));
-              const slotStyle = {
-                '--b-start': (rank * 0.08).toFixed(2),
-                '--b-fan-x': `${((idx - 3.5) * 28).toFixed(0)}px`,
-                '--b-tilt-y': `${((idx - 3.5) * -14).toFixed(1)}deg`,
-                '--b-lean': `${((idx - 3.5) * 2.4).toFixed(1)}deg`,
-              } as CSSProperties;
-              const style = {
-                '--spine-bg': book.spineBg,
-                '--cover-bg': book.coverBg,
-                '--spine-w': `${book.spineWidth}px`,
-                '--book-h-scale': book.heightScale,
-              } as CSSProperties;
+            {/* Pinned full-size flat book stack anchored at the right end of the plank */}
+            <div className="dot-prop-stack" aria-hidden="true">
+              <span className="dot-prop-book dot-prop-book--flat dot-prop-book--flat-bottom">
+                <span className="dot-book__spine-band" />
+                <span className="dot-prop-book__rule" />
+                <span className="dot-book__spine-band" />
+              </span>
+              <span className="dot-prop-book dot-prop-book--flat dot-prop-book--flat-top dot-prop-book--light">
+                <span className="dot-book__spine-band" />
+                <span className="dot-prop-book__rule" />
+                <span className="dot-book__spine-band" />
+              </span>
 
-              return (
-                <div key={book.id} role="listitem" style={slotStyle} className={`dot-book-slot ${liveState}`}>
-                  <button
-                    ref={(el) => {
-                      bookBtnRefs.current[idx] = el;
-                    }}
-                    type="button"
-                    style={style}
-                    className={`dot-book dot-book--${book.tone} ${isActive ? 'dot-book--pulled' : ''}`}
-                    aria-label={`${book.title} — ${book.tagline}. Press Enter to open project details.`}
-                    aria-expanded={openIdx === idx}
-                    tabIndex={openBook ? -1 : 0}
-                    onMouseEnter={() => setActiveIdx(idx)}
-                    onFocus={() => setActiveIdx(idx)}
-                    onKeyDown={(e) => onBookKeyDown(e, idx)}
-                    onClick={() => handleOpen(idx)}
-                  >
-                    <span className="dot-book__spine" aria-hidden="true">
-                      <span className="dot-book__spine-band dot-book__spine-band--top" />
-                      <span className="dot-book__spine-num">{book.index}</span>
-                      <span className="dot-book__spine-title">{book.title}</span>
-                      <span className="dot-book__spine-year">&apos;{book.year.slice(-2)}</span>
-                      <span className="dot-book__spine-band dot-book__spine-band--bot" />
-                    </span>
-
-                    <span className="dot-book__front" aria-hidden="true">
-                      <BookCoverArt book={book} size="shelf" />
-                      <span className="dot-book__open-chip">Open</span>
-                    </span>
-                  </button>
-                </div>
-              );
-            })}
-                </div>
-                <span className="dot-bookend dot-bookend--right" aria-hidden="true" />
+              {/* Editorial matte stoneware urn with muted sage eucalyptus & rosemary sprigs */}
+              <div className="dot-shelf-plant">
+                <img
+                  src="/images/projects/shelf-plant.webp"
+                  alt=""
+                  width={680}
+                  height={669}
+                  className="dot-shelf-plant__img"
+                  decoding="async"
+                  draggable={false}
+                />
               </div>
-
-              {/* Beveled solid library shelf plank + live engraved catalog plaque */}
-              <div className="dot-shelf__plinth">
-                <span className="dot-shelf__plaque" aria-live="polite">
-                  {activeBook
-                    ? `${activeBook.title} · ${activeBook.year} — ${activeBook.tagline}`
-                    : 'Vol. I — VIII · Archive'}
-                </span>
-              </div>
-              <div className="dot-shelf__under-shadow" aria-hidden="true" />
             </div>
           </div>
+          <div className="dot-wood-plank" aria-hidden="true" />
         </div>
 
         {/* Real 3D hardcover book lifting off the shelf, opening, and continuously flipping with cursor/wheel */}
@@ -755,49 +893,6 @@ export function ProjectsSection({
             </div>
           </div>
         ) : null}
-
-        <div className="dot-projects__bottom">
-          <span className="dot-projects__counter" aria-hidden="true">
-            {openIdx !== null
-              ? `${String(openIdx + 1).padStart(2, '0')} / ${String(books.length).padStart(2, '0')}`
-              : activeIdx !== null
-                ? `${String(activeIdx + 1).padStart(2, '0')} / ${String(books.length).padStart(2, '0')}`
-                : `${String(books.length).padStart(2, '0')} Books`}
-          </span>
-
-          <div className="dot-projects__actions">
-            <Magnet padding={36} magnetStrength={0.3} maxOffset={10} disabled={reducedMotion}>
-              <StarBorder
-                as="a"
-                href={PROJECTS_CONFIG.ctaHref}
-                className="dot-projects__cta-rb"
-                color="#ffffff"
-                trailColor="#cfd8e8"
-                backgroundColor="rgba(14, 18, 26, 0.86)"
-                textColor="#ffffff"
-                borderColor="rgba(243, 245, 248, 0.28)"
-                duration={3.8}
-                thickness={1}
-                radius={999}
-                stars={2}
-                glow={0.85}
-                hover="lap"
-                clickPulse
-              >
-                {PROJECTS_CONFIG.ctaLabel} ↗
-              </StarBorder>
-            </Magnet>
-            <Magnet padding={30} magnetStrength={0.28} maxOffset={8} disabled={reducedMotion}>
-              <button
-                type="button"
-                className="dot-projects__top-btn"
-                onClick={onBackToTop}
-              >
-                Back to Top ↑
-              </button>
-            </Magnet>
-          </div>
-        </div>
       </div>
     </section>
   );
