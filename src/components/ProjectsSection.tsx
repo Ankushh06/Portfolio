@@ -21,6 +21,66 @@ interface BookOrigin {
 }
 
 const CENTER_STAGGER = [3, 4, 2, 5, 1, 6, 0, 7];
+const STRIP_COUNT = 6;
+const STRIP_WEIGHTS = [0, 0.14, 0.22, 0.24, 0.22, 0.18];
+
+function smoothstep01(v: number): number {
+  const t = clamp01(v);
+  return t * t * (3 - 2 * t);
+}
+
+interface StripRefs {
+  node: HTMLDivElement | null;
+  shadeFront: HTMLSpanElement | null;
+  shadeBack: HTMLSpanElement | null;
+}
+
+function CurvedPageStrip({
+  idx,
+  book,
+  onRegister,
+}: {
+  idx: number;
+  book: ProjectBook;
+  onRegister: (idx: number, field: keyof StripRefs, el: HTMLDivElement | HTMLSpanElement | null) => void;
+}) {
+  return (
+    <div
+      ref={(el) => onRegister(idx, 'node', el)}
+      className={`dot-curl-strip ${idx === 0 ? 'dot-curl-strip--root' : 'dot-curl-strip--child'}`}
+    >
+      <div className="dot-curl-strip__face dot-curl-strip__face--front">
+        <div
+          className="dot-curl-strip__slice dot-open-book__page dot-open-book__page--right"
+          style={{ left: `${-idx * 100}%` }}
+        >
+          <PhotoRightPage book={book} active={false} />
+        </div>
+        <span
+          ref={(el) => onRegister(idx, 'shadeFront', el)}
+          className="dot-curl-strip__shade"
+        />
+      </div>
+
+      <div className="dot-curl-strip__face dot-curl-strip__face--back">
+        <div
+          className="dot-curl-strip__slice dot-open-book__page dot-open-book__page--left"
+          style={{ left: `${-(STRIP_COUNT - 1 - idx) * 100}%` }}
+        >
+          <NotesLeftPage book={book} />
+        </div>
+        <span
+          ref={(el) => onRegister(idx, 'shadeBack', el)}
+          className="dot-curl-strip__shade"
+        />
+      </div>
+
+      {idx + 1 < STRIP_COUNT ? (
+        <CurvedPageStrip idx={idx + 1} book={book} onRegister={onRegister} />
+      ) : null}
+    </div>
+  );
+}
 
 function clamp01(v: number): number {
   return v <= 0 ? 0 : v >= 1 ? 1 : v;
@@ -56,7 +116,7 @@ function BookCoverArt({ book, size }: { book: ProjectBook; size: 'shelf' | 'spre
   );
 }
 
-function OverviewLeftPage({ book, active }: { book: ProjectBook; active: boolean }) {
+function OverviewLeftPage({ book, active, showId = true }: { book: ProjectBook; active: boolean; showId?: boolean }) {
   const liveHref = safeHttpsUrl(book.liveUrl);
   const repoHref = safeHttpsUrl(book.repoUrl);
   const tab = active ? 0 : -1;
@@ -71,7 +131,7 @@ function OverviewLeftPage({ book, active }: { book: ProjectBook; active: boolean
       </div>
 
       <div className="dot-page-main">
-        <h3 id="dot-spread-title" className="dot-page-title">
+        <h3 id={showId ? 'dot-spread-title' : undefined} className="dot-page-title">
           {book.title}
         </h3>
         <p className="dot-page-desc">{book.description}</p>
@@ -291,6 +351,20 @@ export function ProjectsSection({
     startFlip: 0,
     moved: false,
   });
+  const suppressCurlClickRef = useRef(false);
+
+  const stripRefs = useRef<StripRefs[]>(
+    Array.from({ length: STRIP_COUNT }, () => ({ node: null, shadeFront: null, shadeBack: null }))
+  );
+  const registerStrip = useCallback(
+    (idx: number, field: keyof StripRefs, el: HTMLDivElement | HTMLSpanElement | null) => {
+      const slot = stripRefs.current[idx];
+      if (!slot) return;
+      if (field === 'node') slot.node = el as HTMLDivElement | null;
+      else slot[field] = el as HTMLSpanElement | null;
+    },
+    []
+  );
 
   const openBook = openIdx !== null ? books[openIdx] : null;
 
@@ -298,14 +372,31 @@ export function ProjectsSection({
     const el = openBookRef.current;
     if (!el) return;
     const clamped = clamp01(v);
-    const soft = Math.max(-0.025, Math.min(1.025, v));
     const bend = Math.sin(clamped * Math.PI);
-    const lag = Math.max(-1, Math.min(1, vel * 0.28));
-    el.style.setProperty('--flip-p', soft.toFixed(4));
-    el.style.setProperty('--flip-bend', bend.toFixed(4));
-    el.style.setProperty('--flip-lag', lag.toFixed(4));
+    const spineDeg = -180 * smoothstep01(clamped);
+    // Natural C-shaped curl rolling spine-to-tip on liftoff and tip-up on landing
+    const velCurl = Math.max(-22, Math.min(22, vel * 12)) * bend;
+    const curlTotal = Math.max(-102, Math.min(102, -Math.sin(clamped * Math.PI * 2) * 86 + velCurl));
+
+    el.style.setProperty('--flip-p', clamped.toFixed(4));
     el.style.setProperty('--flip-shade', bend.toFixed(3));
+
+    let absDeg = 0;
+    for (let k = 0; k < STRIP_COUNT; k++) {
+      const slot = stripRefs.current[k];
+      if (!slot?.node) continue;
+      const localDeg = k === 0 ? spineDeg : curlTotal * STRIP_WEIGHTS[k];
+      absDeg += localDeg;
+      slot.node.style.transform = `rotateY(${localDeg.toFixed(2)}deg)`;
+      const slopeShade = Math.abs(Math.sin((absDeg * Math.PI) / 180)) * 0.28 + bend * 0.08;
+      const edgeBias = (k / (STRIP_COUNT - 1)) * 0.08 * bend;
+      const op = Math.min(0.38, slopeShade + edgeBias).toFixed(3);
+      if (slot.shadeFront) slot.shadeFront.style.opacity = clamped < 0.004 ? '0' : op;
+      if (slot.shadeBack) slot.shadeBack.style.opacity = clamped > 0.996 ? '0' : op;
+    }
+
     const settled: 0 | 1 = clamped >= 0.5 ? 1 : 0;
+    el.classList.toggle('dot-open-book--flipping', clamped > 0.002 && clamped < 0.998);
     setSpreadPage((prev) => (prev === settled ? prev : settled));
   }, []);
 
@@ -327,22 +418,22 @@ export function ProjectsSection({
       const p = flipCurrentRef.current;
       const target = flipTargetRef.current;
       const dragging = dragRef.current.active;
-      // Soft underdamped spring + real gravity torque pulling past 90deg onto the opposite stack
-      const stiffness = dragging ? 92 : 28;
-      const damping = dragging ? 13 : 6.2;
-      const gravity = dragging ? 0 : -Math.sin(clamp01(p) * Math.PI * 2) * 0.42;
+      // Loose, airy book-paper spring with soft gravity falling naturally past 90deg
+      const stiffness = dragging ? 40 : 16;
+      const damping = dragging ? 6.6 : 3.8;
+      const gravity = dragging ? 0 : -Math.sin(clamp01(p) * Math.PI * 2) * 0.72;
       const accel = (target - p) * stiffness + gravity - flipVelRef.current * damping;
 
       flipVelRef.current += accel * dt;
       let next = p + flipVelRef.current * dt;
 
-      // Tiny cushioned settle at the closed stacks instead of a hard brick stop
-      if (next < -0.024) {
-        next = -0.024;
-        flipVelRef.current *= -0.18;
-      } else if (next > 1.024) {
-        next = 1.024;
-        flipVelRef.current *= -0.18;
+      // Soft pillowy settle onto the facing stack
+      if (next < -0.032) {
+        next = -0.032;
+        flipVelRef.current *= -0.2;
+      } else if (next > 1.032) {
+        next = 1.032;
+        flipVelRef.current *= -0.2;
       }
       flipCurrentRef.current = next;
 
@@ -384,11 +475,17 @@ export function ProjectsSection({
     flipTargetRef.current = 0;
     flipVelRef.current = 0;
     setSpreadPage(0);
+    for (let k = 0; k < STRIP_COUNT; k++) {
+      const slot = stripRefs.current[k];
+      if (!slot) continue;
+      if (slot.node) slot.node.style.transform = 'rotateY(0deg)';
+      if (slot.shadeFront) slot.shadeFront.style.opacity = '0';
+      if (slot.shadeBack) slot.shadeBack.style.opacity = '0';
+    }
     const el = openBookRef.current;
     if (!el) return;
+    el.classList.remove('dot-open-book--flipping');
     el.style.setProperty('--flip-p', '0');
-    el.style.setProperty('--flip-bend', '0');
-    el.style.setProperty('--flip-lag', '0');
     el.style.setProperty('--flip-shade', '0');
     el.style.setProperty('--hover-lift', '0');
     el.style.setProperty('--curl-r', '0px');
@@ -411,7 +508,7 @@ export function ProjectsSection({
         const bookW = Math.min(window.innerWidth * 0.88, Math.min(window.innerHeight * 0.58, 510) * 1.5);
         const dx = Math.round(rect.left + rect.width * 0.5 - viewCx);
         const dy = Math.round(rect.top + rect.height * 0.5 - viewCy);
-        const scale = Math.max(0.22, Math.min(0.65, (rect.width * 2) / Math.max(300, bookW)));
+        const scale = Math.max(0.28, Math.min(1, (rect.width * 2) / Math.max(300, bookW)));
         setOpenOrigin({ dx, dy, scale });
       } else {
         setOpenOrigin({ dx: 0, dy: 0, scale: 1 });
@@ -467,9 +564,9 @@ export function ProjectsSection({
       e.stopPropagation();
       if (isOpening) return;
       const raw = Math.abs(e.deltaY) >= Math.abs(e.deltaX) ? e.deltaY : e.deltaX;
-      // Add a gentle air impulse so scrolling floats the paper naturally with gravity
-      flipVelRef.current += Math.max(-1.6, Math.min(1.6, raw * 0.0065));
-      setFlipTarget(flipTargetRef.current + raw * 0.0019);
+      // Add a gentle air impulse so scrolling floats the loose paper freely with gravity
+      flipVelRef.current += Math.max(-2.1, Math.min(2.1, raw * 0.0085));
+      setFlipTarget(flipTargetRef.current + raw * 0.0024);
     };
 
     const onKeyDown = (e: globalThis.KeyboardEvent) => {
@@ -501,7 +598,7 @@ export function ProjectsSection({
       const rect = el.getBoundingClientRect();
       const deltaX = dragRef.current.startX - e.clientX;
       if (Math.abs(deltaX) > 4) dragRef.current.moved = true;
-      setFlipTarget(dragRef.current.startFlip + deltaX / Math.max(220, rect.width * 0.65));
+      setFlipTarget(dragRef.current.startFlip + deltaX / Math.max(180, rect.width * 0.48));
       return;
     }
 
@@ -509,19 +606,19 @@ export function ProjectsSection({
     const lx = (e.clientX - rect.left) / Math.max(1, rect.width);
     const ly = (e.clientY - rect.top) / Math.max(1, rect.height);
 
-    // Subtle lift & loose sheet breath as cursor hovers the page; corner curls deeper near bottom
-    if (flipCurrentRef.current < 0.45 && lx > 0.5) {
-      const cornerNear = clamp01(1 - Math.hypot((1 - lx) * 1.4, (1 - ly) * 1.25));
-      const size = Math.round(24 + cornerNear * 50);
+    // Clear corner curl once sheet is mid-flight; gently curl dog-ear when idle near bottom corner
+    if (flipCurrentRef.current < 0.08 && lx > 0.52) {
+      const cornerNear = clamp01(1 - Math.hypot((1 - lx) * 1.45, (1 - ly) * 1.25));
+      const size = Math.round(28 + cornerNear * 52);
       el.style.setProperty('--curl-r', `${size}px`);
       el.style.setProperty('--curl-l', '0px');
-      el.style.setProperty('--hover-lift', (0.25 + cornerNear * 0.75).toFixed(2));
-    } else if (flipCurrentRef.current > 0.55 && lx < 0.5) {
-      const cornerNear = clamp01(1 - Math.hypot(lx * 1.4, (1 - ly) * 1.25));
-      const size = Math.round(24 + cornerNear * 50);
+      el.style.setProperty('--hover-lift', (cornerNear * 0.55).toFixed(2));
+    } else if (flipCurrentRef.current > 0.92 && lx < 0.48) {
+      const cornerNear = clamp01(1 - Math.hypot(lx * 1.45, (1 - ly) * 1.25));
+      const size = Math.round(28 + cornerNear * 52);
       el.style.setProperty('--curl-l', `${size}px`);
       el.style.setProperty('--curl-r', '0px');
-      el.style.setProperty('--hover-lift', (-(0.25 + cornerNear * 0.75)).toFixed(2));
+      el.style.setProperty('--hover-lift', (-(cornerNear * 0.55)).toFixed(2));
     } else {
       el.style.setProperty('--curl-r', '0px');
       el.style.setProperty('--curl-l', '0px');
@@ -542,12 +639,19 @@ export function ProjectsSection({
     if (isOpening || e.button !== 0) return;
     const target = e.target as HTMLElement;
     if (target.closest('a, button:not(.dot-page-curl)')) return;
+    suppressCurlClickRef.current = false;
     dragRef.current = {
       active: true,
       startX: e.clientX,
       startFlip: flipCurrentRef.current,
       moved: false,
     };
+    const el = openBookRef.current;
+    if (el) {
+      el.style.setProperty('--curl-r', '0px');
+      el.style.setProperty('--curl-l', '0px');
+      el.style.setProperty('--hover-lift', '0');
+    }
     e.currentTarget.setPointerCapture?.(e.pointerId);
   };
 
@@ -555,6 +659,7 @@ export function ProjectsSection({
     if (!dragRef.current.active) return;
     const wasMoved = dragRef.current.moved;
     dragRef.current.active = false;
+    suppressCurlClickRef.current = wasMoved;
     e.currentTarget.releasePointerCapture?.(e.pointerId);
     if (wasMoved) {
       // Snap cleanly to the page side closest to release direction
@@ -752,6 +857,7 @@ export function ProjectsSection({
             </div>
           </div>
           <div className="dot-wood-plank" aria-hidden="true" />
+          <p className="dot-shelf-hint">Click a book to open it</p>
         </div>
 
         {/* Real 3D hardcover book lifting off the shelf, opening, and continuously flipping with cursor/wheel */}
@@ -818,20 +924,23 @@ export function ProjectsSection({
                 <div className="dot-open-book__gutter" aria-hidden="true" />
                 <div className="dot-open-book__cast-shadow" aria-hidden="true" />
 
-                {/* Permanent double-sided hinged 3D paper leaf driven smoothly by --flip-p (0 -> 1) */}
-                <div className="dot-paper-leaf" aria-hidden={isOpening ? true : undefined}>
-                  <div
-                    className="dot-flip-leaf__face dot-flip-leaf__face--front dot-open-book__page dot-open-book__page--right"
-                    aria-hidden={spreadPage === 1 ? true : undefined}
-                  >
-                    <PhotoRightPage book={openBook} active={spreadPage === 0} />
-                  </div>
-                  <div
-                    className="dot-flip-leaf__face dot-flip-leaf__face--back dot-open-book__page dot-open-book__page--left"
-                    aria-hidden={spreadPage === 0 ? true : undefined}
-                  >
-                    <NotesLeftPage book={openBook} />
-                  </div>
+                {/* Flat seamless pages shown at rest so zero strip seams appear over photos or text */}
+                <div
+                  className="dot-open-book__flat-page dot-open-book__flat-page--right dot-open-book__page dot-open-book__page--right"
+                  aria-hidden={spreadPage === 1 || isOpening ? true : undefined}
+                >
+                  <PhotoRightPage book={openBook} active={spreadPage === 0} />
+                </div>
+                <div
+                  className="dot-open-book__flat-page dot-open-book__flat-page--left dot-open-book__page dot-open-book__page--left"
+                  aria-hidden={spreadPage === 0 ? true : undefined}
+                >
+                  <NotesLeftPage book={openBook} />
+                </div>
+
+                {/* Curved 6-strip 3D paper leaf revealed strictly while turning between spreads */}
+                <div className="dot-paper-leaf" aria-hidden="true">
+                  <CurvedPageStrip idx={0} book={openBook} onRegister={registerStrip} />
                 </div>
 
                 {/* Interactive bottom dog-ear corners folding up on hover */}
@@ -840,7 +949,13 @@ export function ProjectsSection({
                     type="button"
                     className="dot-page-curl dot-page-curl--right"
                     aria-label="Fold corner or scroll to turn to next page"
-                    onClick={() => setFlipTarget(1)}
+                    onClick={() => {
+                      if (suppressCurlClickRef.current) {
+                        suppressCurlClickRef.current = false;
+                        return;
+                      }
+                      setFlipTarget(1);
+                    }}
                   />
                 ) : null}
                 {!isOpening && spreadPage === 1 ? (
@@ -848,11 +963,17 @@ export function ProjectsSection({
                     type="button"
                     className="dot-page-curl dot-page-curl--left"
                     aria-label="Fold corner or scroll up to turn to previous page"
-                    onClick={() => setFlipTarget(0)}
+                    onClick={() => {
+                      if (suppressCurlClickRef.current) {
+                        suppressCurlClickRef.current = false;
+                        return;
+                      }
+                      setFlipTarget(0);
+                    }}
                   />
                 ) : null}
 
-                {/* Hardcover front board: swings open right after the book finishes lifting from the shelf */}
+                {/* Hardcover front board: lifts closed, then swings open carrying the left page + real board frame */}
                 {isOpening ? (
                   <div
                     className="dot-flip-leaf dot-flip-leaf--cover"
@@ -861,10 +982,14 @@ export function ProjectsSection({
                       if (e.animationName === 'bookCoverOpen') setIsOpening(false);
                     }}
                   >
-                    <div className="dot-flip-leaf__face dot-flip-leaf__face--front">
+                    <div className="dot-flip-leaf__face dot-flip-leaf__face--front dot-open-book__cover-front">
                       <BookCoverArt book={openBook} size="spread" />
                     </div>
-                    <div className="dot-flip-leaf__face dot-flip-leaf__face--back dot-open-book__endpaper" />
+                    <div className="dot-flip-leaf__face dot-flip-leaf__face--back dot-open-book__cover-back">
+                      <div className="dot-open-book__page dot-open-book__page--left">
+                        <OverviewLeftPage book={openBook} active={false} showId={false} />
+                      </div>
+                    </div>
                   </div>
                 ) : null}
               </article>
