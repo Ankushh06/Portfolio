@@ -1,0 +1,40 @@
+name: Portfolio CI Quality & Security Gate
+
+on:
+  push:
+    branches: [main, master]
+  pull_request:
+    branches: [main, master]
+
+jobs:
+  verify:
+    name: Typecheck, Lint, Test, Security & Build
+    runs-on: ubuntu-latest
+
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Setup Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+          cache: 'npm'
+
+      - name: Install dependencies
+        run: npm ci
+
+      - name: Run TypeScript type check
+        run: npm run typecheck
+
+      - name: Run ESLint (TS, React, A11y, Security)
+        run: npm run lint
+
+      - name: Run Vitest & axe-core accessibility suite
+        run: npm run test
+
+      - name: Run OWASP static check & npm audit
+        run: npm run security
+
+      - name: Build production bundle
+        run: npm run build
