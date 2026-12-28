@@ -10,4 +10,4 @@ graphify-out
 *.local
 .DS_Store
 Thumbs.db
-images/
+/images/
