@@ -325,7 +325,6 @@ function ShelfBookSlot({
 
         <span className="dot-book__front" aria-hidden="true">
           <BookCoverArt book={book} size="shelf" />
-          <span className="dot-book__open-chip">Open</span>
         </span>
       </button>
     </div>
@@ -971,6 +970,10 @@ export function ProjectsSection({
             </div>
           </div>
           <div className="dot-wood-plank" aria-hidden="true" />
+          <div className="dot-shelf-supports" aria-hidden="true">
+            <span className="dot-shelf-bracket dot-shelf-bracket--left" />
+            <span className="dot-shelf-bracket dot-shelf-bracket--right" />
+          </div>
           <p className="dot-shelf-hint">Click a book to open it</p>
         </div>
       </div>

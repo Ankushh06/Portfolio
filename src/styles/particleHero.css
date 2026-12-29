@@ -787,6 +787,76 @@ body {
   background: radial-gradient(50% 100% at 50% 0%, rgba(0, 0, 0, 0.66) 0%, rgba(0, 0, 0, 0.26) 44%, transparent 78%);
 }
 
+/* Two matte-black steel L-brackets anchored beneath the plank with zero layout shift */
+.dot-shelf-supports {
+  position: relative;
+  z-index: 0;
+  width: min(100%, 1320px);
+  height: 0;
+  pointer-events: none;
+}
+
+.dot-shelf-bracket {
+  --br-u: clamp(0, (var(--plinth-p, 1) - 0.18) / 0.82, 1);
+  --br-i: calc(1 - var(--br-u));
+  --br-e: calc(1 - var(--br-i) * var(--br-i) * var(--br-i));
+  position: absolute;
+  top: -1px;
+  width: 14px;
+  height: clamp(50px, 6.2vh, 66px);
+  border-radius: 0 0 3px 3px;
+  border-inline: 1px solid rgba(255, 255, 255, 0.06);
+  border-bottom: 1px solid rgba(0, 0, 0, 0.85);
+  background:
+    radial-gradient(circle 2px at 50% 42%, rgba(255, 255, 255, 0.2) 0 40%, rgba(0, 0, 0, 0.72) 72%, transparent 100%),
+    radial-gradient(circle 2px at 50% 78%, rgba(255, 255, 255, 0.2) 0 40%, rgba(0, 0, 0, 0.72) 72%, transparent 100%),
+    linear-gradient(90deg, #0b0c0f 0%, #2d2f35 28%, #1a1c20 68%, #07080a 100%);
+  box-shadow:
+    inset 0 6px 8px -2px rgba(0, 0, 0, 0.82),
+    -4px 6px 12px rgba(0, 0, 0, 0.56);
+  opacity: var(--br-e);
+  transform-origin: center top;
+  transform: translate3d(0, calc((1 - var(--br-e)) * -20px), 0) scaleY(calc(0.55 + var(--br-e) * 0.45));
+  will-change: transform, opacity;
+}
+
+/* Top steel cradle bar hugging the underside of the oak plank */
+.dot-shelf-bracket::before {
+  content: '';
+  position: absolute;
+  top: 0;
+  left: -5px;
+  right: -5px;
+  height: 8px;
+  border-radius: 0 0 2px 2px;
+  border-bottom: 1px solid rgba(0, 0, 0, 0.78);
+  background: linear-gradient(180deg, #0e0f12 0%, #2a2c31 48%, #121317 100%);
+  box-shadow: 0 3px 7px rgba(0, 0, 0, 0.58);
+}
+
+/* Soft cast shadow trailing slightly leftward from the floor lamp on the right */
+.dot-shelf-bracket::after {
+  content: '';
+  position: absolute;
+  top: 6px;
+  left: -14px;
+  width: 24px;
+  height: calc(100% + 4px);
+  z-index: -1;
+  border-radius: 4px;
+  background: linear-gradient(180deg, rgba(0, 0, 0, 0.42) 0%, rgba(0, 0, 0, 0.16) 72%, transparent 100%);
+  filter: blur(5px);
+  transform: skewX(-10deg);
+}
+
+.dot-shelf-bracket--left {
+  left: 16%;
+}
+
+.dot-shelf-bracket--right {
+  right: 16%;
+}
+
 .dot-shelf-hint {
   position: relative;
   z-index: 2;
@@ -797,6 +867,7 @@ body {
   text-transform: uppercase;
   color: #a7aeb8;
   opacity: var(--caption-p, 1);
+  transform: translate3d(0, calc((1 - var(--caption-p, 1)) * 12px), 0);
   pointer-events: none;
   transition: opacity 0.35s ease, color 0.45s ease;
 }
@@ -903,8 +974,6 @@ body {
   margin-left: auto;
   flex: 0 0 auto;
   pointer-events: none;
-  opacity: var(--plinth-p, 1);
-  transition: opacity 0.4s ease;
 }
 
 .dot-prop-book--flat {
@@ -950,10 +1019,16 @@ body {
 }
 
 .dot-prop-book--flat-bottom {
+  --pb-u: clamp(0, (var(--books-p, 1) - 0.16) / 0.38, 1);
+  --pb-i: calc(1 - var(--pb-u));
+  --pb-e: calc(1 - var(--pb-i) * var(--pb-i) * var(--pb-i));
   --prop-bg: #3b4758;
   z-index: 1;
   width: clamp(215px, 19.5vw, 280px);
   height: 64px;
+  opacity: clamp(0, var(--pb-u) * 1.4, 1);
+  transform: translate3d(calc((1 - var(--pb-e)) * 42px), calc((1 - var(--pb-e)) * -14px), 0);
+  will-change: transform, opacity;
 }
 
 .dot-prop-book--flat-bottom::after {
@@ -968,6 +1043,9 @@ body {
 }
 
 .dot-prop-book--flat-top.dot-prop-book--light {
+  --pt-u: clamp(0, (var(--books-p, 1) - 0.34) / 0.4, 1);
+  --pt-i: calc(1 - var(--pt-u));
+  --pt-e: calc(1 - var(--pt-i) * var(--pt-i) * var(--pt-i));
   --prop-bg: #e4dccb;
   z-index: 2;
   width: clamp(198px, 18vw, 260px);
@@ -976,6 +1054,9 @@ body {
   margin-bottom: -1px;
   color: #141820;
   border-right-color: rgba(20, 24, 32, 0.32);
+  opacity: clamp(0, var(--pt-u) * 1.4, 1);
+  transform: translate3d(calc((1 - var(--pt-e)) * 28px), calc((1 - var(--pt-e)) * -30px), 0) rotateZ(calc((1 - var(--pt-e)) * 2.5deg));
+  will-change: transform, opacity;
   background:
     repeating-linear-gradient(45deg, rgba(0, 0, 0, 0.036) 0px 1px, transparent 1px 5px),
     repeating-linear-gradient(-45deg, rgba(255, 255, 255, 0.065) 0px 1px, transparent 1px 5px),
@@ -1011,12 +1092,19 @@ body {
 
 /* Editorial matte stoneware urn with sage-olive eucalyptus & rosemary sprigs */
 .dot-shelf-plant {
+  --pl-u: clamp(0, (var(--books-p, 1) - 0.54) / 0.42, 1);
+  --pl-i: calc(1 - var(--pl-u));
+  --pl-e: calc(1 - var(--pl-i) * var(--pl-i) * var(--pl-i));
   position: relative;
   z-index: 3;
   flex: 0 0 auto;
   align-self: center;
   margin-bottom: -1px;
   pointer-events: none;
+  opacity: clamp(0, var(--pl-u) * 1.4, 1);
+  transform-origin: center bottom;
+  transform: translate3d(0, calc((1 - var(--pl-e)) * -32px), 0) scale(calc(0.92 + var(--pl-e) * 0.08));
+  will-change: transform, opacity;
 }
 
 .dot-shelf-plant::after {
@@ -1065,7 +1153,7 @@ body {
   align-items: center;
   gap: clamp(14px, 1.4vw, 22px);
   pointer-events: none;
-  opacity: var(--plinth-p, 1);
+  opacity: 1;
   transition: opacity 0.38s ease;
 }
 
@@ -1074,6 +1162,8 @@ body {
 }
 
 .dot-wall-frame {
+  --wa-i: calc(1 - var(--wa-u, 1));
+  --wa-e: calc(1 - var(--wa-i) * var(--wa-i) * var(--wa-i));
   padding: 6px;
   border-radius: 1px;
   background: linear-gradient(135deg, #3c2b1f 0%, #241911 55%, #160f0a 100%);
@@ -1081,14 +1171,22 @@ body {
     inset 0 1px 0 rgba(255, 232, 204, 0.14),
     -6px 10px 22px rgba(0, 0, 0, 0.56),
     -1px 2px 5px rgba(0, 0, 0, 0.44);
+  opacity: clamp(0, var(--wa-u, 1) * 1.45, 1);
+  transform-origin: center top;
+  transform: translate3d(0, calc((1 - var(--wa-e)) * -26px), 0) rotateZ(calc((1 - var(--wa-e)) * var(--wa-tilt, 0deg)));
+  will-change: transform, opacity;
   transition: background 0.5s ease, box-shadow 0.5s ease;
 }
 
 .dot-wall-frame--tall {
+  --wa-u: clamp(0, (var(--books-p, 1) - 0.26) / 0.42, 1);
+  --wa-tilt: -1.8deg;
   width: clamp(96px, 8.2vw, 122px);
 }
 
 .dot-wall-frame--sq {
+  --wa-u: clamp(0, (var(--books-p, 1) - 0.42) / 0.44, 1);
+  --wa-tilt: 2deg;
   width: clamp(72px, 6.2vw, 90px);
   margin-top: clamp(16px, 2.2vh, 26px);
 }
@@ -1145,6 +1243,9 @@ body {
 
 /* Floor lamp standing off-screen on the right: upper linen drum shade & slender pole peeking in */
 .dot-floor-lamp {
+  --lm-u: clamp(0, var(--books-p, 1) / 0.72, 1);
+  --lm-i: calc(1 - var(--lm-u));
+  --lm-e: calc(1 - var(--lm-i) * var(--lm-i) * var(--lm-i));
   position: absolute;
   top: clamp(235px, 34vh, 330px);
   bottom: 0;
@@ -1154,8 +1255,10 @@ body {
   display: flex;
   flex-direction: column;
   align-items: center;
-  transform: translateX(46%);
+  opacity: var(--plinth-p, 1);
+  transform: translateX(calc(46% + (1 - var(--lm-e)) * 68%));
   pointer-events: none;
+  will-change: transform, opacity;
   transition: opacity 0.38s ease;
 }
 
@@ -1268,7 +1371,9 @@ body {
 
 .dot-floor-lamp__glow,
 .dot-floor-lamp__spill {
-  opacity: 1;
+  opacity: var(--caption-p, 1);
+  transform-origin: 85% 42%;
+  transform: scale(calc(0.86 + var(--caption-p, 1) * 0.14));
 }
 
 /* Daylight mode: unlit natural oatmeal linen drum shade over matte-black floor pole */
@@ -1567,23 +1672,6 @@ body {
 .dot-book--pulled .dot-book__front {
   transform: rotateY(0deg);
   opacity: 1;
-}
-
-.dot-book__open-chip {
-  position: absolute;
-  right: 10px;
-  bottom: 10px;
-  padding: 0.22rem 0.56rem;
-  border-radius: 999px;
-  background: #0c1018;
-  border: 1px solid rgba(255, 255, 255, 0.3);
-  color: #ffffff;
-  font-family: var(--font-sans);
-  font-size: 0.56rem;
-  font-weight: 700;
-  letter-spacing: 0.14em;
-  text-transform: uppercase;
-  box-shadow: 0 4px 14px rgba(0, 0, 0, 0.45);
 }
 
 /* Shared editorial book cover jacket with subtle linen weave & laminate sheen */
@@ -2165,7 +2253,7 @@ body {
   visibility: hidden;
 }
 
-.dot-open-book--page2:not(.dot-open-book--closing) .dot-open-book__flat-page--left {
+.dot-open-book--page2:not(.dot-open-book--closing):not(.dot-open-book--flipping) .dot-open-book__flat-page--left {
   visibility: visible;
 }
 
@@ -3118,6 +3206,28 @@ body,
 
 :root[data-daylight] .dot-wood-plank::after {
   background: radial-gradient(50% 100% at 50% 0%, rgba(42, 30, 18, 0.28) 0%, rgba(42, 30, 18, 0.11) 44%, transparent 78%);
+}
+
+:root[data-daylight] .dot-shelf-bracket {
+  border-inline-color: rgba(255, 255, 255, 0.14);
+  background:
+    radial-gradient(circle 2px at 50% 42%, rgba(255, 255, 255, 0.28) 0 40%, rgba(16, 18, 22, 0.72) 72%, transparent 100%),
+    radial-gradient(circle 2px at 50% 78%, rgba(255, 255, 255, 0.28) 0 40%, rgba(16, 18, 22, 0.72) 72%, transparent 100%),
+    linear-gradient(90deg, #1b1d22 0%, #3d4048 30%, #26282e 68%, #15171a 100%);
+  box-shadow:
+    inset 0 6px 8px -2px rgba(0, 0, 0, 0.62),
+    -2px 5px 10px rgba(42, 30, 18, 0.22);
+}
+
+:root[data-daylight] .dot-shelf-bracket::before {
+  background: linear-gradient(180deg, #1b1d22 0%, #3c3f47 48%, #202227 100%);
+  box-shadow: 0 3px 6px rgba(42, 30, 18, 0.2);
+}
+
+:root[data-daylight] .dot-shelf-bracket::after {
+  left: -4px;
+  background: linear-gradient(180deg, rgba(42, 30, 18, 0.2) 0%, rgba(42, 30, 18, 0.08) 72%, transparent 100%);
+  transform: skewX(-2deg);
 }
 
 :root[data-daylight] .dot-book {
