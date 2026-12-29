@@ -123,6 +123,55 @@ describe('App monochrome dot-portrait hero (page 1)', () => {
     }
   });
 
+  it('mounts the standalone minimalist MobilePortfolio on <= 900px with theme toggle and instant sheet', async () => {
+    const origMatchMedia = window.matchMedia;
+    window.matchMedia = vi.fn().mockImplementation((query: string) => ({
+      matches: query.includes('max-width: 900px'),
+      media: query,
+      onchange: null,
+      addListener: vi.fn(),
+      removeListener: vi.fn(),
+      addEventListener: vi.fn(),
+      removeEventListener: vi.fn(),
+      dispatchEvent: vi.fn(),
+    }));
+    try {
+      const { container } = render(<App />);
+      expect(container.querySelector('.mob-app')).toBeInTheDocument();
+      expect(container.querySelector('.dot-hero')).not.toBeInTheDocument();
+      expect(container.querySelector('.dot-portrait-canvas')).not.toBeInTheDocument();
+      expect(screen.getByRole('heading', { level: 1, name: 'PORTFOLIO' })).toBeInTheDocument();
+      expect(screen.getByRole('heading', { level: 2, name: 'PROJECTS' })).toBeInTheDocument();
+
+      // Header theme button toggles daylight attribute
+      fireEvent.click(screen.getByRole('button', { name: /Switch to daylight mode/i }));
+      expect(document.documentElement).toHaveAttribute('data-daylight');
+      fireEvent.click(screen.getByRole('button', { name: /Switch to night mode/i }));
+      expect(document.documentElement).not.toHaveAttribute('data-daylight');
+
+      // Opening a row mounts fullscreen sheet, locks body scroll, cycles Next, and closes on Escape
+      fireEvent.click(screen.getByRole('button', { name: /NOCTURNE —/i }));
+      expect(screen.getByRole('dialog')).toBeInTheDocument();
+      expect(document.body.style.overflow).toBe('hidden');
+      expect(screen.getByRole('heading', { level: 3, name: 'NOCTURNE' })).toBeInTheDocument();
+      expect(screen.getByRole('heading', { level: 4, name: 'How it was built' })).toBeInTheDocument();
+
+      const results = await axe.run(container, {
+        rules: { 'color-contrast': { enabled: false } },
+      });
+      expect(results.violations).toEqual([]);
+
+      fireEvent.click(screen.getByRole('button', { name: /Open next project/i }));
+      expect(screen.getByRole('heading', { level: 3, name: 'MERIDIAN' })).toBeInTheDocument();
+
+      fireEvent.keyDown(window, { key: 'Escape' });
+      expect(screen.queryByRole('dialog')).not.toBeInTheDocument();
+      expect(document.body.style.overflow).toBe('');
+    } finally {
+      window.matchMedia = origMatchMedia;
+    }
+  });
+
   it('passes automated axe-core WCAG accessibility checks', async () => {
     const { container } = render(<App />);
     const results = await axe.run(container, {

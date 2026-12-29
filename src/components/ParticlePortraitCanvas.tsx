@@ -73,7 +73,7 @@ function samplePortraitDots(
 
   const drawLeft = (viewW - targetW) * 0.5;
   const drawTop = viewH - finalH;
-  const step = isMobile ? 5 : 4;
+  const step = isMobile ? 6 : 4;
   const particles: DotParticle[] = [];
 
   const getLum = (x: number, y: number): number => {
@@ -230,19 +230,21 @@ export function ParticlePortraitCanvas({
     let loadedImg: HTMLImageElement | null = null;
     let lastReplay = replayNonce;
     let clearedPastHero = false;
+    let rafId = 0;
+    let renderFrame: FrameRequestCallback | null = null;
 
     const rebuild = () => {
       const rect = canvas.getBoundingClientRect();
       width = rect.width || window.innerWidth;
       height = rect.height || window.innerHeight;
-      dpr = Math.min(window.devicePixelRatio || 1, 2);
+      const isMobile = width <= 900;
+      dpr = Math.min(window.devicePixelRatio || 1, isMobile ? 1.5 : 2);
       canvas.width = Math.round(width * dpr);
       canvas.height = Math.round(height * dpr);
       ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
       clearedPastHero = false;
 
       if (loadedImg) {
-        const isMobile = width <= 720;
         particles = samplePortraitDots(loadedImg, width, height, isMobile);
         if (reducedRef.current) {
           for (const p of particles) {
@@ -250,6 +252,9 @@ export function ParticlePortraitCanvas({
             p.y = p.ty;
           }
         }
+      }
+      if (renderFrame && !rafId && !disposed) {
+        rafId = requestAnimationFrame(renderFrame);
       }
     };
 
@@ -281,7 +286,6 @@ export function ParticlePortraitCanvas({
     window.addEventListener('pointermove', onMove, { passive: true });
     document.addEventListener('pointerleave', onLeave);
 
-    let rafId = 0;
     let lastTime = performance.now();
     const startClock = lastTime;
     // Reusable flat buffers — zero GC allocations per frame during comet exit
@@ -290,8 +294,9 @@ export function ParticlePortraitCanvas({
     const tailNear: number[] = [];
     const cometHeads: number[] = [];
 
-    const renderFrame = (now: number) => {
-      rafId = requestAnimationFrame(renderFrame);
+    renderFrame = (now: number) => {
+      rafId = 0;
+      const isReduced = reducedRef.current;
       const dt = Math.min((now - lastTime) / 1000, 0.05);
       lastTime = now;
       const elapsed = (now - startClock) * 0.001;
@@ -309,7 +314,6 @@ export function ParticlePortraitCanvas({
         }
       }
 
-      const isReduced = reducedRef.current;
       const scrollP = isReduced ? 0 : clamp01(scrollProgressRef?.current ?? 0);
       const exitFade = smoothstep(0.03, 0.42, scrollP);
 
@@ -319,6 +323,7 @@ export function ParticlePortraitCanvas({
           ctx.clearRect(0, 0, width, height);
           clearedPastHero = true;
         }
+        if (renderFrame) rafId = requestAnimationFrame(renderFrame);
         return;
       }
       clearedPastHero = false;
@@ -526,6 +531,10 @@ export function ParticlePortraitCanvas({
         }
       }
       ctx.globalAlpha = 1;
+      // Draw static reduced/mobile portrait once and stop the rAF loop until resize/image load
+      if (renderFrame && (!isReduced || particles.length === 0)) {
+        rafId = requestAnimationFrame(renderFrame);
+      }
     };
 
     rafId = requestAnimationFrame(renderFrame);
