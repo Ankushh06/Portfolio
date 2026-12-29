@@ -34,6 +34,13 @@ function smoothstep01(v: number): number {
   return t * t * (3 - 2 * t);
 }
 
+function isCompactViewport(): boolean {
+  return (
+    typeof window !== 'undefined' &&
+    Boolean(window.matchMedia?.('(max-width: 900px)').matches)
+  );
+}
+
 interface StripRefs {
   node: HTMLDivElement | null;
   shadeFront: HTMLSpanElement | null;
@@ -351,6 +358,15 @@ export function ProjectsSection({
   const [spreadPage, setSpreadPage] = useState<0 | 1>(0);
   const [isOpening, setIsOpening] = useState(false);
   const [isClosing, setIsClosing] = useState(false);
+  const [isCompact, setIsCompact] = useState(isCompactViewport);
+
+  useEffect(() => {
+    const mq = window.matchMedia?.('(max-width: 900px)');
+    if (!mq) return;
+    const onChange = (e: MediaQueryListEvent) => setIsCompact(e.matches);
+    mq.addEventListener?.('change', onChange);
+    return () => mq.removeEventListener?.('change', onChange);
+  }, []);
 
   const spreadOverlayRef = useRef<HTMLDivElement>(null);
   const openBookRef = useRef<HTMLElement>(null);
@@ -562,7 +578,7 @@ export function ProjectsSection({
         closeTimerRef.current = 0;
       }
       setOpenOrigin(
-        reducedMotion
+        reducedMotion || isCompact
           ? { dx: 0, dy: 0, scale: 1, spineW: 64, tilt: 0, leanDx: 0, leanDy: 0 }
           : measureBookOrigin(idx, 'open')
       );
@@ -571,10 +587,10 @@ export function ProjectsSection({
       setActiveIdx(null);
       lastOpenedRef.current = idx;
       setIsClosing(false);
-      setIsOpening(!reducedMotion);
+      setIsOpening(!reducedMotion && !isCompact);
       setOpenIdx(idx);
     },
-    [measureBookOrigin, reducedMotion, resetFlip]
+    [isCompact, measureBookOrigin, reducedMotion, resetFlip]
   );
 
   const finishClose = useCallback(() => {
@@ -603,6 +619,13 @@ export function ProjectsSection({
       finishClose();
       return;
     }
+    if (isCompact) {
+      setActiveIdx(null);
+      setIsOpening(false);
+      setIsClosing(true);
+      closeTimerRef.current = window.setTimeout(finishClose, 300);
+      return;
+    }
     // Snap any mid-flight flip cleanly so the closing cover folds the settled spread back onto the shelf
     const settleTarget: 0 | 1 = flipCurrentRef.current >= 0.5 ? 1 : 0;
     if (flipRafRef.current) {
@@ -620,7 +643,7 @@ export function ProjectsSection({
     setIsOpening(false);
     setIsClosing(true);
     closeTimerRef.current = window.setTimeout(finishClose, origin.tilt !== 0 ? 1340 : 1240);
-  }, [commitFlipVars, finishClose, isClosing, measureBookOrigin, openIdx, reducedMotion]);
+  }, [commitFlipVars, finishClose, isClosing, isCompact, measureBookOrigin, openIdx, reducedMotion]);
 
   const switchBook = useCallback(
     (delta: number) => {
@@ -644,11 +667,11 @@ export function ProjectsSection({
           leanDx: 0,
           leanDy: 0,
         });
-        setIsOpening(!reducedMotion);
+        setIsOpening(!reducedMotion && !isCompact);
         return next;
       });
     },
-    [books.length, reducedMotion, resetFlip]
+    [books.length, isCompact, reducedMotion, resetFlip]
   );
 
   useEffect(() => {
@@ -665,6 +688,7 @@ export function ProjectsSection({
 
     const overlay = spreadOverlayRef.current;
     const onWheel = (e: WheelEvent) => {
+      if (isCompact) return;
       e.preventDefault();
       e.stopPropagation();
       if (isOpening || isClosing) return;
@@ -692,12 +716,12 @@ export function ProjectsSection({
       overlay?.removeEventListener('wheel', onWheel);
       window.removeEventListener('keydown', onKeyDown);
     };
-  }, [handleClose, isClosing, isOpening, openIdx, setFlipTarget, switchBook]);
+  }, [handleClose, isClosing, isCompact, isOpening, openIdx, setFlipTarget, switchBook]);
 
   // Smooth corner dog-ear curl tracking cursor proximity over the open book
   const onBookPointerMove = (e: ReactPointerEvent<HTMLElement>) => {
     const el = openBookRef.current;
-    if (!el || isOpening || isClosing || reducedMotion) return;
+    if (!el || isOpening || isClosing || isCompact || reducedMotion) return;
 
     if (dragRef.current.active) {
       const rect = el.getBoundingClientRect();
@@ -741,7 +765,7 @@ export function ProjectsSection({
   };
 
   const onBookPointerDown = (e: ReactPointerEvent<HTMLElement>) => {
-    if (isOpening || isClosing || e.button !== 0) return;
+    if (isOpening || isClosing || isCompact || e.button !== 0) return;
     const target = e.target as HTMLElement;
     if (target.closest('a, button:not(.dot-page-curl)')) return;
     suppressCurlClickRef.current = false;
@@ -1053,7 +1077,8 @@ export function ProjectsSection({
                 onAnimationEnd={(e) => {
                   if (
                     e.animationName === 'bookCenterAndReturn' ||
-                    e.animationName === 'bookCenterAndReturnTilt'
+                    e.animationName === 'bookCenterAndReturnTilt' ||
+                    e.animationName === 'mobileSheetOut'
                   ) {
                     finishClose();
                   }
@@ -1062,15 +1087,15 @@ export function ProjectsSection({
                 {/* Permanent base left page: Spread 1 (01 Overview) */}
                 <div
                   className="dot-open-book__page dot-open-book__page--left"
-                  aria-hidden={spreadPage === 1 ? true : undefined}
+                  aria-hidden={!isCompact && spreadPage === 1 ? true : undefined}
                 >
-                  <OverviewLeftPage book={openBook} active={spreadPage === 0} />
+                  <OverviewLeftPage book={openBook} active={isCompact || spreadPage === 0} />
                 </div>
 
                 {/* Permanent base right page: Spread 2 (04 Edition Cover) */}
                 <div
                   className="dot-open-book__page dot-open-book__page--right"
-                  aria-hidden={spreadPage === 0 ? true : undefined}
+                  aria-hidden={!isCompact && spreadPage === 0 ? true : undefined}
                 >
                   <EditionRightPage book={openBook} />
                 </div>
@@ -1082,13 +1107,13 @@ export function ProjectsSection({
                 {/* Flat seamless pages shown at rest so zero strip seams appear over photos or text */}
                 <div
                   className="dot-open-book__flat-page dot-open-book__flat-page--right dot-open-book__page dot-open-book__page--right"
-                  aria-hidden={spreadPage === 1 || isOpening ? true : undefined}
+                  aria-hidden={!isCompact && (spreadPage === 1 || isOpening) ? true : undefined}
                 >
-                  <PhotoRightPage book={openBook} active={spreadPage === 0} />
+                  <PhotoRightPage book={openBook} active={isCompact || spreadPage === 0} />
                 </div>
                 <div
                   className="dot-open-book__flat-page dot-open-book__flat-page--left dot-open-book__page dot-open-book__page--left"
-                  aria-hidden={spreadPage === 0 ? true : undefined}
+                  aria-hidden={!isCompact && spreadPage === 0 ? true : undefined}
                 >
                   <NotesLeftPage book={openBook} />
                 </div>
