@@ -1,4 +1,5 @@
 import { useEffect, useState } from 'react';
+import { Analytics } from '@vercel/analytics/react';
 import { MobilePortfolio } from './components/MobilePortfolio';
 import { ParticleHero } from './components/ParticleHero';
 
@@ -29,7 +30,12 @@ export function App() {
     };
   }, []);
 
-  return isMobile ? <MobilePortfolio /> : <ParticleHero reducedMotion={reducedMotion} />;
+  return (
+    <>
+      {isMobile ? <MobilePortfolio /> : <ParticleHero reducedMotion={reducedMotion} />}
+      <Analytics />
+    </>
+  );
 }
 
 export default App;
